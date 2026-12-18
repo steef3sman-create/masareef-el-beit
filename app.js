@@ -1305,13 +1305,13 @@ function impPlan(p){
   }
   const insts=(D.tx||[]).filter(t=>t&&!t.paid&&t.kind==='install');
   plan.obls=p.b.map(it=>{
-    let hit=obl.find(o=>impSub(it.label,o.label)&&num(o.amt)===it.amt);
-    if(hit) return {label:it.label,amt:it.amt,state:'covered',why:'مسجل عندك كالتزام شهري: «'+(hit.label||'')+'»'};
-    hit=insts.find(t=>impSub(it.label,t.desc||'')&&num(t.monthly)===it.amt);
-    if(hit) return {label:it.label,amt:it.amt,state:'covered',why:'البرنامج حاسبه من الأقساط: «'+(hit.desc||'قسط')+'»'};
-    const fixSame=(m.fixed||[]).filter(f=>num(f.amt)===it.amt);
-    hit=fixSame.find(f=>impSub(it.label,f.label))||(fixSame.length===1?fixSame[0]:null);
-    if(hit) return {label:it.label,amt:it.amt,state:'covered',why:'محسوب في المصاريف الثابتة: «'+(hit.label||'')+'»'};
+    let hit=obl.find(o=>impSub(it.label,o.label));
+    if(hit) return {label:it.label,amt:it.amt,state:'covered',why:'مسجل عندك كالتزام شهري: «'+(hit.label||'')+'» بـ '+nf(num(hit.amt))};
+    hit=insts.find(t=>impSub(it.label,t.desc||''));
+    if(hit) return {label:it.label,amt:it.amt,state:'covered',why:'البرنامج حاسبه من الأقساط: «'+(hit.desc||'قسط')+'» بـ '+nf(num(hit.monthly))+' في الشهر'};
+    hit=(m.fixed||[]).find(f=>impSub(it.label,f.label));
+    if(!hit){ const fs=(m.fixed||[]).filter(f=>num(f.amt)===it.amt); hit=fs.length===1?fs[0]:null; }
+    if(hit) return {label:it.label,amt:it.amt,state:'covered',why:'محسوب في المصاريف الثابتة: «'+(hit.label||'')+'» بـ '+nf(num(hit.amt))};
     return {label:it.label,amt:it.amt,state:'add',why:'هيتضاف كالتزام شهري'};
   });
   return plan;
