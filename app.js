@@ -239,6 +239,35 @@ function applyEffect(m,sign){
   if(a){ a.bal=num(a.bal)+(m.dir==='in'?d:(m.dir==='out'?-d:-d)); a.upd=m.date||todayISO(); }
   if(t){ t.bal=num(t.bal)+d; t.upd=m.date||todayISO(); }
 }
+/* ---------- تصحيح أرصدة الحسابات من سجل حركاتها ---------- */
+function netOfAcc(id){
+  let n=0;
+  (D.move||[]).forEach(m=>{
+    if(m.dir==='in'&&m.acc===id) n+=num(m.amt);
+    else if(m.dir==='out'&&m.acc===id) n-=num(m.amt);
+    else if(m.dir==='xfer'){ if(m.acc===id) n-=num(m.amt); if(m.to===id) n+=num(m.amt); }
+  });
+  return Math.round(n*100)/100;
+}
+function openOf(){
+  if(!D.settings) D.settings={};
+  if(!D.settings.openOf||typeof D.settings.openOf!=='object') D.settings.openOf={};
+  return D.settings.openOf;
+}
+function balFix(){
+  const o=openOf();
+  (D.acc||[]).forEach(a=>{
+    if(!a||!a.id) return;
+    const net=netOfAcc(a.id);
+    if(!(a.id in o)){ o[a.id]=Math.round((num(a.bal)-net)*100)/100; return; }
+    const want=Math.round((num(o[a.id])+net)*100)/100;
+    if(Math.abs(num(a.bal)-want)>0.004) a.bal=want;
+  });
+}
+function openSet(a){
+  if(!a||!a.id) return;
+  openOf()[a.id]=Math.round((num(a.bal)-netOfAcc(a.id))*100)/100;
+}
 function openMove(m){
   MV=m?Object.assign({},m):{id:'',dir:'out',amt:'',name:'',cat:'أخرى',date:todayISO(),acc:(availAccs()[0]||accs()[0]||{}).id||''};
   sheetMove();
@@ -336,7 +365,7 @@ function accSave(id){
   const name=$('#acn').value.trim(), bal=num($('#acb').value);
   if(!name) return toast('اكتب اسم الحساب');
   const a=D.acc.find(v=>v.id===id);
-  if(a){ a.name=name; a.bal=bal; a.kind=AK; a.group=AG; a.upd=todayISO(); }
+  if(a){ a.name=name; a.bal=bal; a.kind=AK; a.group=AG; a.upd=todayISO(); openSet(a); }
   else D.acc.push({id:uid(),name:name,bal:bal,kind:AK,group:AG,upd:todayISO()});
   save(); closeSheet(); toast('اتحفظ'); render();
 }
@@ -836,6 +865,7 @@ function migrate(){
     }
   }
   D.settings.catVer='r6';
+  balFix();
 }
 
 /* الأرقام اللي المستخدم بعتها بتتحط لوحدها أول ما يفتح والبرنامج فاضي */
@@ -846,6 +876,9 @@ async function maybeSeed(){
     const r=await fetch('seed.json?t='+Date.now(),{cache:'no-store'});
     if(r.ok){
     const s=await r.json();
+    if(s&&s.id&&s.data&&D.settings.balSeed!==s.id){ D.settings.balSeed=s.id;
+      (s.data.acc||[]).forEach(sa=>{const bid='imp-acc-'+impHash(sa.name); const ex=(D.acc||[]).find(x=>x.id===bid);
+        if(ex&&sa.bal!=null){ ex.bal=num(sa.bal); openSet(ex); }}); }
     if(s&&s.id&&s.data&&D.settings.seedApplied!==s.id){
     const d=s.data;
     const idOf=n=>'imp-acc-'+impHash(n);
