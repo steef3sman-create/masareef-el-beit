@@ -114,6 +114,7 @@ border-top:1px solid rgba(255,255,255,.16);padding-top:12px;margin-top:14px}
 nav.tabbar{position:fixed;bottom:0;left:0;right:0;z-index:30;max-width:520px;margin:0 auto;background:#fff;
 border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;
 height:calc(var(--tabh) + 12px + env(safe-area-inset-bottom));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+nav.tabbar a .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.2}
 nav.tabbar a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;letter-spacing:-.2px;white-space:nowrap;color:#9AA69E;
 text-decoration:none;width:20%;padding-top:8px;padding-bottom:2px}
 nav.tabbar a.on{color:var(--green);font-weight:700}
@@ -173,6 +174,6 @@ justify-content:space-between;box-shadow:var(--sh2);margin-top:12px}
 <div class="sheet" id="sheet"><div class="in" id="sheetin"></div></div>
 <div class="toast" id="toast"></div>
 <script src="sync.js?v=28"></script>
-<script src="app.js?v=31"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>
