@@ -447,6 +447,8 @@ function sReport(){
   const netBefore=sum(all.filter(m=>String(m.date||'')<start),availDelta);
   const openingTotal=availNow()-netAll;
   const xfAvail=sum(xf,availDelta);
+  const hawas=xfAvail<0?Math.abs(xfAvail):0;
+  const leftAfter=left-hawas;
   const openMonth=openingTotal+netBefore, closeMonth=openMonth+inSum-outSum+xfAvail;
   const line=(n,v,cls)=>`<div class="row"><span class="k">${n}</span><span class="v ${cls||''}">${money(v)}</span></div>`;
   const html=`
@@ -459,7 +461,7 @@ function sReport(){
      <div class="ph"><span>القبض الشهر ده</span><span class="tag">${nf(ins.length)} حركة</span></div>
      <div class="big" style="margin-top:6px"><span class="money">${nf(inSum)}</span><span class="cur">ج.م</span></div>
      <div class="pf" style="border-top:1px solid rgba(255,255,255,.16);padding-top:10px;margin-top:12px">
-       <span>اتصرف <b>${nf(outSum)}</b></span><span>الفاضل <b>${nf(left)}</b></span></div>
+       <span>اتصرف <b>${nf(outSum)}</b></span><span>الفاضل <b>${nf(leftAfter)}</b></span></div>
    </div>
 
    <div class="h2">القبض</div>
@@ -492,8 +494,14 @@ function sReport(){
    <div class="card">
      <div class="row"><span class="k" style="font-weight:700;color:var(--ink)">الإجمالي اللي اتصرف</span>
        <span class="v" style="font-size:15px;color:#A9472E">${money(outSum)}</span></div>
-     <div class="row"><span class="k" style="font-weight:700;color:var(--ink)">الفاضل (القبض − اللي اتصرف)</span>
-       <span class="v" style="font-size:16px;color:${left>=0?'#0E5344':'#A9472E'}">${money(left)}</span></div>
+     ${hawas?(()=>{const o=!!ROPEN['xh'];return `<div class="row acc" data-act="rptT" data-id="xh" style="cursor:pointer">
+       <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="pm">${o?'−':'+'}</span>التحويش</span>
+       <span class="v" style="font-size:15px;color:#3C6E8F;font-weight:700">${money(hawas)}</span></div>
+       ${o?xf.map(m=>`<div class="li"><div style="flex:1"><div class="nm" style="font-weight:500">${esc(m.name||'تحويل')}</div>
+         <div class="sb"><span>${esc(accName(m.acc))} ← ${esc(accName(m.to))}</span>·<span class="num">${dLabel(m.date)}</span></div></div>
+         <span class="amt money" style="color:#3C6E8F">${nf(m.amt)}</span></div>`).join(''):''}`})():''}
+     <div class="row"><span class="k" style="font-weight:700;color:var(--ink)">الفاضل (القبض − اتصرف − التحويش)</span>
+       <span class="v" style="font-size:16px;color:${leftAfter>=0?'#0E5344':'#A9472E'}">${money(leftAfter)}</span></div>
    </div>
 
    <div class="h2">المطابقة مع اللي في إيدك</div>
