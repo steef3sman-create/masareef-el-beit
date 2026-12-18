@@ -446,7 +446,8 @@ function sReport(){
   const start=k+'-01';
   const netBefore=sum(all.filter(m=>String(m.date||'')<start),availDelta);
   const openingTotal=availNow()-netAll;
-  const openMonth=openingTotal+netBefore, closeMonth=openMonth+inSum-outSum;
+  const xfAvail=sum(xf,availDelta);
+  const openMonth=openingTotal+netBefore, closeMonth=openMonth+inSum-outSum+xfAvail;
   const line=(n,v,cls)=>`<div class="row"><span class="k">${n}</span><span class="v ${cls||''}">${money(v)}</span></div>`;
   const html=`
    <div style="display:flex;align-items:center;justify-content:space-between;padding:2px 0 12px">
@@ -494,6 +495,7 @@ function sReport(){
      ${line('فلوسي أول '+mLabel(k)+' (محسوبة)',openMonth)}
      ${line('+ القبض',inSum)}
      ${line('− اللي اتصرف',outSum)}
+     ${xfAvail?line((xfAvail<0?'−':'+')+' تحويلات '+(xfAvail<0?'لأصول (خزنة/دهب)':'من أصول'),Math.abs(xfAvail)):''}
      ${line('= آخر '+mLabel(k),closeMonth)}
      ${line('فلوسي المتاحة دلوقتي',availNow())}
    </div>
