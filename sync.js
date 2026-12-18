@@ -24,26 +24,31 @@ function mergeVal(r,l){
   }
   return l;
 }
+const KEYS=['acc','out','oblig','gold','move'];
 function applyTombs(d){
   const t=new Set(d.del||[]); if(!t.size) return d;
-  const f=a=>Array.isArray(a)?a.filter(x=>!(x&&x.id&&t.has(x.id))):a;
-  ['users','invites','gold','inv','cards','tx'].forEach(k=>{d[k]=f(d[k])});
-  Object.values(d.months||{}).forEach(m=>['incomes','fixed','expenses','savings','buys','transfers'].forEach(k=>{m[k]=f(m[k])}));
+  KEYS.forEach(k=>{d[k]=Array.isArray(d[k])?d[k].filter(x=>!(x&&x.id&&t.has(x.id))):[]});
   return d;
 }
-function setState(s){SYNC.state=s;const e=document.getElementById('syncdot');if(e){e.textContent=({ok:'متزامن',busy:'بيزامن…',off:'مش متصل',none:''})[s]||'';e.dataset.s=s}}
+function setState(s){
+  SYNC.state=s;
+  ['synodot','syncdot'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=({ok:'متزامن',busy:'بيزامن…',off:'مش متصل',none:''})[s]||''});
+}
 async function pull(){
   if(!D.code) return;
   const r=await rpc('beit_get',{p_code:D.code});
-  if(!r){ return; }
-  const keep={key:D.settings.geminiKey,code:D.code};
-  let remote=r.data; remote.del=Array.from(new Set((remote.del||[]).concat(D.del||[])));
-  if(SYNC.dirty){ remote=mergeVal(remote,strip(D)); remote.del=Array.from(new Set((D.del||[]).concat(remote.del||[]))); }
-  applyTombs(remote);
-  D=Object.assign(blank(),remote); D.settings=Object.assign({},blank().settings,remote.settings,{geminiKey:keep.key}); D.code=keep.code;
+  if(!r) return;
+  const remote=r.data||{};
+  if(remote.v!==V){ SYNC.ver=r.version; SYNC.dirty=true; setState('busy'); return; }  /* بلوب قديم: نستبدله بالجديد */
+  const code=D.code;
+  let merged=remote;
+  if(SYNC.dirty){ merged=mergeVal(remote,strip(D)); merged.del=Array.from(new Set((D.del||[]).concat(remote.del||[]))); }
+  applyTombs(merged);
+  D=Object.assign(blank(),merged); D.code=code;
+  KEYS.forEach(k=>{if(!Array.isArray(D[k]))D[k]=[]});
+  if(!D.settings) D.settings={goldPrice21:0,goldPriceDate:''};
   SYNC.ver=r.version;
   try{localStorage.setItem(LSKEY,JSON.stringify(D))}catch(e){}
-  me=D.users.find(u=>me&&u.id===me.id)||me;
 }
 async function push(){
   if(!D.code||SYNC.busy) return; SYNC.busy=true; setState('busy');
@@ -58,9 +63,14 @@ async function push(){
 }
 function schedulePush(){ SYNC.dirty=true; clearTimeout(SYNC.timer); SYNC.timer=setTimeout(push,500); }
 async function syncTick(){
-  if(!D.code||SYNC.busy) return;
-  try{ if(SYNC.dirty) await push(); else { const before=SYNC.ver; await pull(); setState('ok'); if(SYNC.ver!==before && me && !document.querySelector('input:focus,textarea:focus') && !document.getElementById('sheet').classList.contains('open')) render(); } }
-  catch(e){ setState('off'); }
+  if(!D||!D.code||SYNC.busy) return;
+  try{
+    if(SYNC.dirty) await push();
+    else {
+      const before=SYNC.ver; await pull(); setState('ok');
+      if(SYNC.ver!==before && !document.querySelector('input:focus,textarea:focus,select:focus') && !document.getElementById('sheet').classList.contains('open')) render();
+    }
+  }catch(e){ setState('off'); }
 }
 setInterval(syncTick,12000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) syncTick()});
