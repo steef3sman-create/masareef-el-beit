@@ -70,7 +70,7 @@ function moves(){return live(D.move).slice().sort((a,b)=>String(b.date||'').loca
 function availAccs(){return accs().filter(a=>a.group!=='asset')}
 function assetAccs(){return accs().filter(a=>a.group==='asset')}
 function goldValue(){const p=num(D.settings.goldPrice21);return golds().reduce((s,g)=>s+num(g.grams)*p*num(g.karat||24)/24,0)}
-function goldCost(){return golds().reduce((s,g)=>s+num(g.grams)*num(g.cost),0)}
+function goldCost(){return golds().reduce((s,g)=>s+(num(g.paid)||num(g.grams)*num(g.cost)),0)}
 function goldGrams(){return golds().reduce((s,g)=>s+num(g.grams),0)}
 function sum(a,f){return a.reduce((s,x)=>s+num(f?f(x):x),0)}
 function accName(id){const a=accs().find(x=>x.id===id);return a?a.name:'—'}
@@ -258,7 +258,8 @@ function sheetMove(){
       <div style="display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px">${CATS.map(c=>`<div class="chip ${m.cat===c?'on':''}" data-act="mvCat" data-v="${c}" style="height:34px;font-size:12px;flex:0 0 auto;padding:0 14px">${c}</div>`).join('')}</div>
     </div>
     <label class="f">التاريخ</label>
-    <input id="mvDate" type="date" value="${m.date||todayISO()}">
+    <input id="mvDate" type="date" value="${m.date||todayISO()}" oninput="dateHint()" onchange="dateHint()">
+    <div class="muted" id="mvDateH" style="margin-top:6px">${dateHintText(m.date||todayISO())}</div>
     <label class="f">${m.dir==='xfer'?'من حساب':'الحساب'}</label>
     <select id="mvAcc">${ac.map(a=>`<option value="${a.id}" ${a.id===m.acc?'selected':''}>${esc(a.name)} — ${nf(a.bal)}</option>`).join('')}</select>
     ${m.dir==='xfer'?`<label class="f">إلى حساب</label>
@@ -267,6 +268,11 @@ function sheetMove(){
     ${m.id?`<button class="btn sec" style="margin-top:8px" data-act="mvDel">امسح الحركة</button>`:''}
     <button class="btn sec" style="margin-top:10px" data-act="closeSheet">قفل</button>`);
 }
+function dateHintText(iso){
+  const p=String(iso||'').split('-'); if(p.length<3) return '';
+  return p[2]+'/'+p[1]+'/'+p[0]+' · '+dLabel(iso);
+}
+function dateHint(){ const i=document.getElementById('mvDate'), h=document.getElementById('mvDateH'); if(i&&h) h.textContent=dateHintText(i.value); }
 function mvRead(){
   if(!MV) return;
   if($('#mvAmt')) MV.amt=$('#mvAmt').value;
@@ -379,7 +385,7 @@ function obDel(id){ D.oblig=D.oblig.filter(v=>v.id!==id); (D.del=D.del||[]).push
 let GK=21;
 function sGoldPage(){
   const p=num(D.settings.goldPrice21), gs=golds(), val=goldValue(), cost=goldCost();
-  const row=g=>{const v=num(g.grams)*p*num(g.karat||24)/24, c=num(g.grams)*num(g.cost);
+  const row=g=>{const v=num(g.grams)*p*num(g.karat||24)/24, c=num(g.paid)||num(g.grams)*num(g.cost);
     return `<div class="li" data-act="goldEdit" data-id="${g.id}">
       <div class="ic" style="background:var(--goldsoft);color:var(--gold)">${svg('coin',17)}</div>
       <div><div class="nm">${nf(g.grams)} جرام · عيار ${esc(g.karat||24)}</div>
@@ -417,17 +423,20 @@ function sheetGold(g){
     <div class="grid3">${[18,21,24].map(k=>`<div class="chip ${GK===k?'on':''}" data-act="goldKarat" data-k="${k}" style="height:38px">${k}</div>`).join('')}</div>
     <label class="f">سعر الجرام اللي اشتريت بيه</label>
     <input id="gcost" inputmode="decimal" value="${g.cost||''}" placeholder="سعر الجرام وقت الشراء">
+    <label class="f">الإجمالي اللي دفعته</label>
+    <input id="gpaid" inputmode="decimal" value="${g.paid||''}" placeholder="مثلاً 323492.40">
+    <div class="muted" style="margin-top:6px">لو سيبته فاضي، التكلفة بتتحسب الوزن × سعر الجرام</div>
     <div class="muted" style="margin-top:6px">القيمة بتتحسب: الوزن × سعر الجرام النهاردة × العيار ÷ 24</div>
     <button class="btn" style="margin-top:14px" data-act="goldSave" data-id="${g.id}">حفظ</button>
     ${isNew?'':`<button class="btn sec" style="margin-top:8px" data-act="goldDel" data-id="${g.id}">امسح القطعة</button>`}
     <button class="btn sec" style="margin-top:10px" data-act="closeSheet">قفل</button>`);
 }
 function goldSave(id){
-  const grams=num($('#ggr').value), cost=num($('#gcost').value);
+  const grams=num($('#ggr').value), cost=num($('#gcost').value), paid=$('#gpaid')?num($('#gpaid').value):0;
   if(!grams) return toast('اكتب الوزن');
   const g=D.gold.find(v=>v.id===id);
-  if(g){ g.grams=grams; g.karat=GK; g.cost=cost; }
-  else D.gold.push({id:uid(),grams:grams,karat:GK,cost:cost,date:todayISO()});
+  if(g){ g.grams=grams; g.karat=GK; g.cost=cost; g.paid=paid||Math.round(grams*cost*100)/100; }
+  else D.gold.push({id:uid(),grams:grams,karat:GK,cost:cost,paid:paid||Math.round(grams*cost*100)/100,date:todayISO()});
   save(); closeSheet(); toast('اتحفظ'); render();
 }
 function goldDel(id){ D.gold=D.gold.filter(v=>v.id!==id); (D.del=D.del||[]).push(id); save(); closeSheet(); render(); }
@@ -741,7 +750,7 @@ async function maybeSeed(){
     (d.oblig||[]).forEach(o=>{const id='imp-obl-'+impHash(o.label);
       if(!(D.oblig||[]).some(x=>x.id===id)) D.oblig.push({id:id,label:o.label,amt:num(o.amt)});});
     (d.gold||[]).forEach(g=>{const id='imp-gold-'+impHash(g.grams+':'+g.karat);
-      if(!(D.gold||[]).some(x=>x.id===id)) D.gold.push({id:id,grams:num(g.grams),karat:num(g.karat)||24,cost:num(g.cost),date:todayISO()});});
+      if(!(D.gold||[]).some(x=>x.id===id)) D.gold.push({id:id,grams:num(g.grams),karat:num(g.karat)||24,cost:num(g.cost),paid:num(g.paid),date:todayISO()});});
     const accId=n=>{const a=(D.acc||[]).find(x=>impNorm(x.name)===impNorm(n));return a?a.id:'';};
     (d.move||[]).forEach(m=>{
       if((D.move||[]).some(x=>x.id===m.id)) return;
@@ -749,6 +758,15 @@ async function maybeSeed(){
       if(m.dir==='xfer') rec.to=accId(m.to);
       if(rec.acc&&(m.dir!=='xfer'||rec.to)) D.move.push(rec);
     });
+    if(D.settings.catVer!=='r4'){
+      (D.gold||[]).forEach(g=>{
+        if(!num(g.paid)){
+          if(Math.abs(num(g.grams)-48)<0.001 && Math.abs(num(g.cost)-6739)<0.01) g.paid=323492.4;
+          else g.paid=Math.round(num(g.grams)*num(g.cost)*100)/100;
+        }
+      });
+      D.settings.catVer='r4';
+    }
     if(D.settings.catVer!=='r3'){
       const m14=(D.move||[]).find(m=>m.id==='seed-m14'), m15=(D.move||[]).find(m=>m.id==='seed-m15');
       if(m15){ D.move=D.move.filter(m=>m.id!=='seed-m15'); if(m14) m14.amt=num(m14.amt)+num(m15.amt); }
