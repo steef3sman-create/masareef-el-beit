@@ -217,7 +217,7 @@ function sBalance(){
 }
 
 /* ---------- سجّل (حركة داخل/خارج) ---------- */
-const CATS=['أكل','مواصلات','فواتير','بيت','صحة','أقساط','تحويل','أخرى'];
+const CATS=['أكل','العربية (بنزين وصيانة وفيزتين)','مواصلات','فواتير','بيت','صحة','أقساط','تحويل','أخرى'];
 let MV=null;
 function applyEffect(m,sign){
   const a=accs().find(x=>x.id===m.acc);
@@ -727,6 +727,11 @@ async function maybeSeed(){
       if(m.dir==='xfer') rec.to=accId(m.to);
       if(rec.acc&&(m.dir!=='xfer'||rec.to)) D.move.push(rec);
     });
+    if(D.settings.catVer!=='r2'){
+      const car=['seed-m03','seed-m05','seed-m08','seed-m09'];
+      (D.move||[]).forEach(m=>{ if(car.indexOf(m.id)>=0) m.cat='العربية (بنزين وصيانة وفيزتين)'; });
+      D.settings.catVer='r2';
+    }
     if(d.price&&!num(D.settings.goldPrice21)){ D.settings.goldPrice21=num(d.price); D.settings.goldPriceDate=todayISO(); }
     D.settings.seedApplied=s.id;
     save(); render(); toast('الأرقام اتسجلت');
