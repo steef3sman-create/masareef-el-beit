@@ -141,10 +141,10 @@ function sBalance(){
     <span class="amt money" style="color:#A9472E">${nf(o.amt)}</span></div>`;
   const lastMoves=moves().filter(m=>mKey(m.date)===mKey()).slice(0,8);
   const moveRow=m=>`<div class="li" data-act="moveEdit" data-id="${m.id}">
-    <div class="ic" style="background:${m.dir==='in'?'var(--greensoft)':'var(--redsoft)'};color:${m.dir==='in'?'#2F6A59':'#A9472E'}">${svg(m.dir==='in'?'arrowIn':'arrowOut',17)}</div>
-    <div><div class="nm">${esc(m.name||(m.dir==='in'?'داخل':'خارج'))}</div>
-      <div class="sb"><span>${esc(accName(m.acc))}</span>·<span class="num">${dLabel(m.date)}</span>${m.cat?`·<span>${esc(m.cat)}</span>`:''}</div></div>
-    <span class="amt money" style="color:${m.dir==='in'?'#2F6A59':'#A9472E'}">${m.dir==='in'?'+':'−'}${nf(m.amt)}</span></div>`;
+    <div class="ic" style="background:${m.dir==='in'?'var(--greensoft)':(m.dir==='xfer'?'var(--bluesoft)':'var(--redsoft)')};color:${m.dir==='in'?'#2F6A59':(m.dir==='xfer'?'#3C6E8F':'#A9472E')}">${svg(m.dir==='in'?'arrowIn':(m.dir==='xfer'?'fwd':'arrowOut'),17)}</div>
+    <div><div class="nm">${esc(m.name||(m.dir==='in'?'داخل':(m.dir==='xfer'?'تحويل':'خارج')))}</div>
+      <div class="sb"><span>${m.dir==='xfer'?esc(accName(m.acc))+' ← '+esc(accName(m.to)):esc(accName(m.acc))}</span>·<span class="num">${dLabel(m.date)}</span>${m.cat?`·<span>${esc(m.cat)}</span>`:''}</div></div>
+    <span class="amt money" style="color:${m.dir==='in'?'#2F6A59':(m.dir==='xfer'?'#3C6E8F':'#A9472E')}">${m.dir==='in'?'+':(m.dir==='xfer'?'':'−')}${nf(m.amt)}</span></div>`;
 
   const html=`
    <div class="pot" style="background:linear-gradient(160deg,#126653,#0C4E42)">
@@ -217,12 +217,14 @@ function sBalance(){
 }
 
 /* ---------- سجّل (حركة داخل/خارج) ---------- */
-const CATS=['أكل','مواصلات','فواتير','بيت','صحة','تحويل','أخرى'];
+const CATS=['أكل','مواصلات','فواتير','بيت','صحة','أقساط','تحويل','أخرى'];
 let MV=null;
 function applyEffect(m,sign){
-  const a=accs().find(x=>x.id===m.acc); if(!a) return;
-  const d=(m.dir==='in'?1:-1)*num(m.amt)*sign;
-  a.bal=num(a.bal)+d; a.upd=m.date||todayISO();
+  const a=accs().find(x=>x.id===m.acc);
+  const t=(m.dir==='xfer')?accs().find(x=>x.id===m.to):null;
+  const d=num(m.amt)*sign;
+  if(a){ a.bal=num(a.bal)+(m.dir==='in'?d:(m.dir==='out'?-d:-d)); a.upd=m.date||todayISO(); }
+  if(t){ t.bal=num(t.bal)+d; t.upd=m.date||todayISO(); }
 }
 function openMove(m){
   MV=m?Object.assign({},m):{id:'',dir:'out',amt:'',name:'',cat:'أخرى',date:todayISO(),acc:(availAccs()[0]||accs()[0]||{}).id||''};
@@ -235,9 +237,10 @@ function sheetMove(){
     <button class="btn" style="margin-top:14px" data-act="accAdd" data-group="avail">ضيف حساب</button>
     <button class="btn ghost" style="margin-top:8px" data-act="closeSheet">قفل</button>`); }
   sheet(`<div style="font-size:15px;font-weight:700;margin-bottom:10px">${m.id?'تعديل حركة':'سجّل حركة'}</div>
-    <div class="grid2">
+    <div class="grid3">
       <div class="chip ${m.dir==='in'?'on':''}" data-act="mvDir" data-v="in" style="height:42px">داخل +</div>
-      <div class="chip ${m.dir==='out'?'on':''}" data-act="mvDir" data-v="out" style="height:42px">خارج −</div></div>
+      <div class="chip ${m.dir==='out'?'on':''}" data-act="mvDir" data-v="out" style="height:42px">خارج −</div>
+      <div class="chip ${m.dir==='xfer'?'on':''}" data-act="mvDir" data-v="xfer" style="height:42px">تحويل</div></div>
     <label class="f">المبلغ</label>
     <input id="mvAmt" inputmode="decimal" value="${m.amt||''}" placeholder="0">
     <label class="f">الاسم / البيان</label>
@@ -248,8 +251,10 @@ function sheetMove(){
     </div>
     <label class="f">التاريخ</label>
     <input id="mvDate" type="date" value="${m.date||todayISO()}">
-    <label class="f">الحساب</label>
+    <label class="f">${m.dir==='xfer'?'من حساب':'الحساب'}</label>
     <select id="mvAcc">${ac.map(a=>`<option value="${a.id}" ${a.id===m.acc?'selected':''}>${esc(a.name)} — ${nf(a.bal)}</option>`).join('')}</select>
+    ${m.dir==='xfer'?`<label class="f">إلى حساب</label>
+    <select id="mvTo">${ac.map(a=>`<option value="${a.id}" ${a.id===m.to?'selected':''}>${esc(a.name)} — ${nf(a.bal)}</option>`).join('')}</select>`:''}
     <button class="btn" style="margin-top:14px" data-act="mvSave">حفظ</button>
     ${m.id?`<button class="btn sec" style="margin-top:8px" data-act="mvDel">امسح الحركة</button>`:''}
     <button class="btn ghost" style="margin-top:8px" data-act="closeSheet">قفل</button>`);
@@ -260,16 +265,20 @@ function mvRead(){
   if($('#mvName')) MV.name=$('#mvName').value;
   if($('#mvDate')) MV.date=$('#mvDate').value;
   if($('#mvAcc')) MV.acc=$('#mvAcc').value;
+  if($('#mvTo')) MV.to=$('#mvTo').value;
 }
 function moveSave(){
   mvRead();
   const amt=num(MV.amt), date=MV.date||todayISO(), acc=MV.acc;
   if(!amt) return toast('اكتب المبلغ');
   if(!acc) return toast('اختار الحساب');
+  if(MV.dir==='xfer'&&(!MV.to||MV.to===acc)) return toast('اختار حساب تاني للتحويل');
   const old=D.move.find(x=>x.id===MV.id);
   if(old) applyEffect(old,-1);
-  const rec={id:MV.id||uid(),dir:MV.dir,amt:amt,name:(MV.name||'').trim()||(MV.dir==='in'?'داخل':'خارج'),
-    cat:MV.dir==='in'?'':(MV.cat||'أخرى'),date:date,acc:acc};
+  const rec={id:MV.id||uid(),dir:MV.dir,amt:amt,
+    name:(MV.name||'').trim()||(MV.dir==='in'?'داخل':(MV.dir==='xfer'?'تحويل':'خارج')),
+    cat:(MV.dir==='out')?(MV.cat||'أخرى'):'',date:date,acc:acc};
+  if(MV.dir==='xfer') rec.to=MV.to||'';
   if(old) Object.assign(old,rec); else D.move.push(rec);
   applyEffect(rec,1);
   save(); closeSheet(); toast('اتسجل'); render();
@@ -421,14 +430,14 @@ let RMO=mKey();
 function sReport(){
   const k=RMO, all=live(D.move);
   const ms=all.filter(m=>mKey(m.date)===k);
-  const ins=ms.filter(m=>m.dir==='in'), exps=ms.filter(m=>m.dir==='out');
+  const ins=ms.filter(m=>m.dir==='in'), exps=ms.filter(m=>m.dir==='out'), xf=ms.filter(m=>m.dir==='xfer');
   const inSum=sum(ins,m=>m.amt), outSum=sum(exps,m=>m.amt), left=inSum-outSum;
   const cats=[];
   exps.forEach(m=>{const c=m.cat||'أخرى';let x=cats.find(y=>y.c===c);if(!x){x={c:c,items:[],total:0};cats.push(x)}x.items.push(m);x.total+=num(m.amt)});
   cats.sort((a,b)=>b.total-a.total);
-  const netAll=sum(all,m=>(m.dir==='in'?1:-1)*num(m.amt));
+  const netAll=sum(all,m=>(m.dir==='in'?num(m.amt):(m.dir==='out'?-num(m.amt):0)));
   const start=k+'-01';
-  const netBefore=sum(all.filter(m=>String(m.date||'')<start),m=>(m.dir==='in'?1:-1)*num(m.amt));
+  const netBefore=sum(all.filter(m=>String(m.date||'')<start),m=>(m.dir==='in'?num(m.amt):(m.dir==='out'?-num(m.amt):0)));
   const openingTotal=availNow()-netAll;
   const openMonth=openingTotal+netBefore, closeMonth=openMonth+inSum-outSum;
   const line=(n,v,cls)=>`<div class="row"><span class="k">${n}</span><span class="v ${cls||''}">${money(v)}</span></div>`;
@@ -460,6 +469,12 @@ function sReport(){
          <div class="sb"><span>${esc(accName(m.acc))}</span>·<span class="num">${dLabel(m.date)}</span></div></div>
          <span class="amt money" style="color:#A9472E">${nf(m.amt)}</span></div>`).join('')}
      </div>`).join(''):'<div class="card"><div class="empty">مفيش مصاريف مسجلة الشهر ده.</div></div>'}
+   ${xf.length?`<div class="h2">تحويلات بين الحسابات · مش مصاريف</div>
+   <div class="card">${xf.map(m=>`<div class="li"><div class="ic" style="background:var(--bluesoft);color:#3C6E8F">${svg('fwd',17)}</div>
+     <div><div class="nm">${esc(m.name||'تحويل')}</div><div class="sb"><span>${esc(accName(m.acc))} ← ${esc(accName(m.to))}</span>·<span class="num">${dLabel(m.date)}</span></div></div>
+     <span class="amt money" style="color:#3C6E8F">${nf(m.amt)}</span></div>`).join('')}
+     <div class="row" style="border-top:1px solid var(--line);padding-top:11px"><span class="k">إجمالي التحويلات</span>
+       <span class="v">${money(sum(xf,m=>m.amt))}</span></div></div>`:''}
    <div class="card">
      <div class="row"><span class="k" style="font-weight:700;color:var(--ink)">الإجمالي اللي اتصرف</span>
        <span class="v" style="font-size:15px;color:#A9472E">${money(outSum)}</span></div>
@@ -681,19 +696,29 @@ render();
 async function maybeSeed(){
   try{
     if(!D||!D.settings) return;
-    if((D.acc||[]).length||(D.out||[]).length||(D.oblig||[]).length||(D.gold||[]).length||(D.move||[]).length) return;
     const r=await fetch('seed.json?t='+Date.now(),{cache:'no-store'});
     if(!r.ok) return;
     const s=await r.json();
     if(!s||!s.id||!s.data) return;
     if(D.settings.seedApplied===s.id) return;
-    if((D.acc||[]).length||(D.out||[]).length||(D.oblig||[]).length||(D.gold||[]).length||(D.move||[]).length) return;
     const d=s.data;
-    (d.acc||[]).forEach(a=>D.acc.push({id:'imp-acc-'+impHash(a.name),name:a.name,bal:num(a.bal),kind:a.kind||'bank',group:a.group||'avail',upd:todayISO()}));
-    (d.out||[]).forEach(o=>D.out.push({id:'imp-out-'+impHash(o.name),name:o.name,amt:num(o.amt)}));
-    (d.oblig||[]).forEach(o=>D.oblig.push({id:'imp-obl-'+impHash(o.label),label:o.label,amt:num(o.amt)}));
-    (d.gold||[]).forEach(g=>D.gold.push({id:'imp-gold-'+impHash(g.grams+':'+g.karat),grams:num(g.grams),karat:num(g.karat)||24,cost:num(g.cost),date:todayISO()}));
-    if(d.price){ D.settings.goldPrice21=num(d.price); D.settings.goldPriceDate=todayISO(); }
+    const idOf=n=>'imp-acc-'+impHash(n);
+    (d.acc||[]).forEach(a=>{const id=idOf(a.name);
+      if(!(D.acc||[]).some(x=>x.id===id)) D.acc.push({id:id,name:a.name,bal:num(a.bal),kind:a.kind||'bank',group:a.group||'avail',upd:todayISO()});});
+    (d.out||[]).forEach(o=>{const id='imp-out-'+impHash(o.name);
+      if(!(D.out||[]).some(x=>x.id===id)) D.out.push({id:id,name:o.name,amt:num(o.amt)});});
+    (d.oblig||[]).forEach(o=>{const id='imp-obl-'+impHash(o.label);
+      if(!(D.oblig||[]).some(x=>x.id===id)) D.oblig.push({id:id,label:o.label,amt:num(o.amt)});});
+    (d.gold||[]).forEach(g=>{const id='imp-gold-'+impHash(g.grams+':'+g.karat);
+      if(!(D.gold||[]).some(x=>x.id===id)) D.gold.push({id:id,grams:num(g.grams),karat:num(g.karat)||24,cost:num(g.cost),date:todayISO()});});
+    const accId=n=>{const a=(D.acc||[]).find(x=>impNorm(x.name)===impNorm(n));return a?a.id:'';};
+    (d.move||[]).forEach(m=>{
+      if((D.move||[]).some(x=>x.id===m.id)) return;
+      const rec={id:m.id,dir:m.dir,amt:num(m.amt),name:m.name,cat:m.cat||'',date:m.date||todayISO(),acc:accId(m.acc)};
+      if(m.dir==='xfer') rec.to=accId(m.to);
+      if(rec.acc&&(m.dir!=='xfer'||rec.to)) D.move.push(rec);
+    });
+    if(d.price&&!num(D.settings.goldPrice21)){ D.settings.goldPrice21=num(d.price); D.settings.goldPriceDate=todayISO(); }
     D.settings.seedApplied=s.id;
     save(); render(); toast('الأرقام اتسجلت');
   }catch(e){}
