@@ -1019,16 +1019,17 @@ function myMoney(){
   const out=(D.out||[]).filter(x=>x&&!ds.has(x.id));
   const ob=(m.oblig||[]).filter(x=>x&&!ds.has(x.id));
   const accSum=acc.reduce((a,x)=>a+num(x.bal),0);
-  const cash=acc.filter(x=>x.kind==='cash'||x.kind==='wallet').reduce((a,x)=>a+num(x.bal),0);
+  const accMine=acc.filter(x=>x.mine!==false).reduce((a,x)=>a+num(x.bal),0);
+  const notMine=acc.filter(x=>x.mine===false).reduce((a,x)=>a+num(x.bal),0);
   const outSum=out.reduce((a,x)=>a+num(x.amt),0);
   const fixedSum=m.fixed.reduce((a,f)=>a+num(f.amt),0);
   const insts=(D.tx||[]).filter(x=>x&&!x.paid&&x.kind==='install')
     .map(x=>({id:'tx-'+x.id,label:x.desc||'قسط',amt:num(x.monthly),note:'قسط شهري'}));
   const instSum=insts.reduce((a,x)=>a+x.amt,0);
   const obSum=ob.reduce((a,x)=>a+num(x.amt),0);
-  return {k,acc,out,ob,insts,accSum,cash,outSum,fixedSum,instSum,obSum,
-    obligSum:fixedSum+instSum+obSum, after:cash+outSum,
-    rem:cash+outSum-(fixedSum+instSum+obSum),
+  return {k,acc,out,ob,insts,accSum,accMine,notMine,outSum,fixedSum,instSum,obSum,
+    obligSum:fixedSum+instSum+obSum, after:accMine+outSum,
+    rem:accMine+outSum-(fixedSum+instSum+obSum),
     goldValue:t.goldValue, goldGrams:t.goldGrams,
     total:accSum+t.goldValue+outSum};
 }
@@ -1037,7 +1038,7 @@ function sBalance(){
   const accRow=a=>`<div class="li" data-act="accEdit" data-id="${a.id}">
     <div class="ic" style="background:${a.kind==='cash'?'var(--greensoft)':'var(--bluesoft)'};color:${a.kind==='cash'?'#2F6A59':'#3C6E8F'}">${svg(a.kind==='cash'?'wallet':'card',17)}</div>
     <div><div class="nm">${esc(a.name||'حساب')}</div>
-    <div class="sb"><span>${accKindName(a.kind)}</span>${a.upd?`·<span class="num">آخر تحديث ${dLabel(a.upd)}</span>`:''}</div></div>
+    <div class="sb"><span>${accKindName(a.kind)}</span>${a.upd?`·<span class="num">آخر تحديث ${dLabel(a.upd)}</span>`:''}${a.mine===false?'·<span style="color:#A9472E;font-weight:600">مش فلوسي</span>':''}</div></div>
     <span class="amt money">${nf(a.bal)}</span></div>`;
   const outRow=o=>`<div class="li" data-act="outEdit" data-id="${o.id}">
     <div class="ic" style="background:var(--goldsoft);color:#8C6A2C">${svg('clock',17)}</div>
@@ -1068,6 +1069,7 @@ function sBalance(){
        <span class="k" style="font-weight:700;color:var(--ink)">الإجمالي</span>
        <span class="v" style="font-size:16px">${money(x.total)}</span></div>
    </div>
+   ${x.notMine?`<div class="muted" style="margin:7px 4px 0">منهم ${nf(x.notMine)} ج.م مش فلوسي · مش داخلين في الجدول اللي تحت.</div>`:''}
    <div style="display:flex;gap:8px;margin-top:10px">
      <button class="btn ghost" data-act="accAdd">${svg('plus',15)} حساب</button>
      <button class="btn ghost" data-act="outAdd">${svg('plus',15)} ليا بره</button>
@@ -1075,9 +1077,9 @@ function sBalance(){
 
    <div class="h2">لو غطيت الالتزامات وجالي اللي ليا بره</div>
    <div class="card">
-     <div class="row"><span class="k">كاش في إيدي (كاش + محفظة)</span><span class="v">${money(x.cash)}</span></div>
+     <div class="row"><span class="k">كاش في كل الحسابات</span><span class="v">${money(x.accMine)}</span></div>
      <div class="row"><span class="k">+ اللي ليا بره</span><span class="v">${money(x.outSum)}</span></div>
-     <div class="row"><span class="k" style="font-weight:700;color:var(--ink)">= الكاش بعد ما يجيلي</span><span class="v">${money(x.after)}</span></div>
+     <div class="row"><span class="k" style="font-weight:700;color:var(--ink)">= الكاش بعد ما الفلوس تيجي</span><span class="v">${money(x.after)}</span></div>
      <div class="row"><span class="k">− الالتزامات الشهر ده</span><span class="v" style="color:#A9472E">${money(x.obligSum)}</span></div>
      <div class="row" style="border-top:1px solid var(--line);padding-top:11px">
        <span class="k" style="font-weight:700;color:var(--ink)">= الفاضل</span>
@@ -1099,7 +1101,7 @@ function sBalance(){
    <div class="muted" style="text-align:center;padding:12px 4px 4px">اضغط على أي حساب أو حاجة ليا بره تعدّلها. المصاريف الثابتة والأقساط بتيجي لوحدها من البرنامج، واللي مش موجود ضيفه من هنا.</div>`;
   return {title:'رصيدي',sub:'فلوسي ولو غطيت الالتزامات',tab:'home',back:true,html};
 }
-let accKind='cash';
+let accKind='cash', accOwn=true;
 function sheetAcc(a){
   const isNew=!a; a=a||{id:'',name:'',bal:0,kind:'cash'};
   sheet(`<div style="font-size:15px;font-weight:700;margin-bottom:10px">${isNew?'حساب جديد':'تعديل الحساب'}</div>
@@ -1109,6 +1111,11 @@ function sheetAcc(a){
     <input id="acb" inputmode="decimal" value="${a.bal||0}" placeholder="0">
     <label class="f">النوع</label>
     <div class="grid2">${ACC_KINDS.map(([v,l])=>`<div class="chip ${a.kind===v?'on':''}" data-act="accKind" data-k="${v}" style="height:40px">${l}</div>`).join('')}</div>
+    <label class="f">الفلوس دي فلوسي؟</label>
+    <div class="grid2">
+      <div class="chip ${a.mine!==false?'on':''}" data-act="accOwn" data-v="1" style="height:40px">داخل في رصيدي</div>
+      <div class="chip ${a.mine===false?'on':''}" data-act="accOwn" data-v="0" style="height:40px">مش فلوسي</div></div>
+    <div class="muted" style="margin-top:6px">"مش فلوسي" يعني حساب بتديره بس مش ملكك (زي حساب المصنع): يفضل ظاهر في الجدول الأول بالرصيد، ومش بيتحسب في الكاش اللي تحت.</div>
     <button class="btn" style="margin-top:14px" data-act="accSave" data-id="${a.id}">حفظ</button>
     ${isNew?'':`<button class="btn sec" style="margin-top:8px" data-act="delAcc" data-id="${a.id}">امسح الحساب</button>`}
     <button class="btn ghost" style="margin-top:8px" data-act="closeSheet">قفل</button>`);
@@ -1118,8 +1125,8 @@ function accSave(id){
   if(!name) return toast('اكتب اسم الحساب');
   if(!Array.isArray(D.acc)) D.acc=[];
   const a=D.acc.find(v=>v.id===id);
-  if(a){ a.name=name; a.bal=bal; a.kind=accKind; a.upd=todayISO(); }
-  else D.acc.push({id:uid(),name,bal,kind:accKind,upd:todayISO()});
+  if(a){ a.name=name; a.bal=bal; a.kind=accKind; a.mine=accOwn; a.upd=todayISO(); }
+  else D.acc.push({id:uid(),name,bal,kind:accKind,mine:accOwn,upd:todayISO()});
   save(); closeSheet(); toast('اتحفظ'); render();
 }
 function sheetOut(o){
@@ -1163,8 +1170,9 @@ function obSave(id){
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]'); if(!el) return;
   const a=el.dataset.act, id=el.dataset.id;
-  if(a==='accAdd'){ accKind='cash'; sheetAcc(null); return; }
-  if(a==='accEdit'){ const x=(D.acc||[]).find(v=>v.id===id); if(x){ accKind=x.kind||'cash'; sheetAcc(x); } return; }
+  if(a==='accAdd'){ accKind='cash'; accOwn=true; sheetAcc(null); return; }
+  if(a==='accEdit'){ const x=(D.acc||[]).find(v=>v.id===id); if(x){ accKind=x.kind||'cash'; accOwn=x.mine!==false; sheetAcc(x); } return; }
+  if(a==='accOwn'){ accOwn=el.dataset.v==='1'; $$('[data-act="accOwn"]').forEach(c=>c.classList.toggle('on',(c.dataset.v==='1')===accOwn)); return; }
   if(a==='accKind'){ accKind=el.dataset.k; $$('[data-act="accKind"]').forEach(c=>c.classList.toggle('on',c.dataset.k===accKind)); return; }
   if(a==='accSave'){ accSave(id); return; }
   if(a==='delAcc'){ D.acc=(D.acc||[]).filter(v=>v.id!==id); save(); closeSheet(); render(); return; }
