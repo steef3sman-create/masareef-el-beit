@@ -803,27 +803,36 @@ function migrate(){
     }
   }
   if(cv<6){
-    /* r6: تصليح الأجهزة اللي الترقية القديمة اتكررت عليها */
+    /* r6: تصليح الأجهزة اللي الترقية القديمة اتكررت عليها.
+       مفيش أي تصليح بالحدس هنا: بنصلّح بس اللي فيه أثر واضح إن الترقية القديمة
+       اشتغلت زيادة — قسط الأقساط بيزيد 2.50 في كل تشغيل زيادة، والبنك بيخصم 5
+       في نفس التشغيل. فبنرجّع البنك بالمبلغ اللي الأثر ده بيثبته بالظبط،
+       وبس لما الفرق المحسوب يطابقه لآخر قرش. أي فرق 5 أو 10 حقيقي مالوش أثر
+       زي ده، فمش بنلمسه. */
     const isDec=m=>String(m.date||'').slice(0,7)==='2026-12';
-    const aqs=(D.move||[]).filter(m=>isDec(m)&&m.dir==='out'&&m.cat==='أقساط');
-    const aqT=sum(aqs,m=>m.amt);
-    const fees=(D.move||[]).filter(m=>isDec(m)&&m.dir==='out'&&Math.abs(num(m.amt)-2.5)<0.005);
-    if(aqs.length===1&&aqT>=2495&&aqT<=2510&&fees.length<=2){
-      aqs[0].amt=2502.5;
-      const del={}; fees.forEach(m=>{ if(m.id!==aqs[0].id) del[m.id]=1; });
-      if(Object.keys(del).length) D.move=D.move.filter(m=>!del[m.id]);
-    }
-    /* لو الـ5 اتخصمت من البنك أكتر من مرة، نرجّعها لمرة واحدة */
-    const avId=id=>{const a=(D.acc||[]).find(x=>x.id===id);return !!(a&&a.group!=='asset')};
-    let net=0;
-    (D.move||[]).forEach(m=>{const a=m.acc,t=m.dir==='xfer'?m.to:null;
-      if(m.dir==='in') net+=avId(a)?num(m.amt):0;
-      else if(m.dir==='out') net-=avId(a)?num(m.amt):0;
-      else net+=(avId(a)?-num(m.amt):0)+(avId(t)?num(m.amt):0);});
-    const drift=Math.round((availNow()-net)*100)/100;
-    const bank=(D.acc||[]).find(a=>impNorm(a.name)==='البنك')||(D.acc||[]).find(a=>a.group!=='asset');
-    if(bank&&drift<0&&Math.abs(drift)<=60&&Math.abs(drift/5-Math.round(drift/5))<0.001){
-      bank.bal=Math.round((num(bank.bal)-drift)*100)/100;
+    const outs=(D.move||[]).filter(m=>isDec(m)&&m.dir==='out');
+    const aqs=outs.filter(m=>m.cat==='أقساط');
+    if(aqs.length===1){
+      const aqT=num(aqs[0].amt);
+      const excess=Math.round((aqT-2502.5)*100)/100;
+      const extraRuns=Math.round(excess/2.5);
+      if(excess>0&&excess<=30&&Math.abs(excess/2.5-extraRuns)<0.001){
+        aqs[0].amt=2502.5;
+        /* سطور العمولة المكررة اللي الترقية سابتها: بعدد مرات التكرار بس */
+        const stray=outs.filter(m=>m.id!==aqs[0].id&&Math.abs(num(m.amt)-2.5)<0.005);
+        const del={}; stray.slice(0,extraRuns).forEach(m=>{del[m.id]=1;});
+        if(Object.keys(del).length) D.move=D.move.filter(m=>!del[m.id]);
+        const avId=id=>{const a=(D.acc||[]).find(x=>x.id===id);return !!(a&&a.group!=='asset')};
+        let net=0;
+        (D.move||[]).forEach(m=>{const a=m.acc,t=m.dir==='xfer'?m.to:null;
+          if(m.dir==='in') net+=avId(a)?num(m.amt):0;
+          else if(m.dir==='out') net-=avId(a)?num(m.amt):0;
+          else net+=(avId(a)?-num(m.amt):0)+(avId(t)?num(m.amt):0);});
+        const drift=Math.round((availNow()-net)*100)/100;
+        const need=5*extraRuns;
+        const bank=(D.acc||[]).find(a=>impNorm(a.name)==='البنك')||(D.acc||[]).find(a=>a.group!=='asset');
+        if(bank&&Math.abs(drift+need)<0.005) bank.bal=Math.round((num(bank.bal)+need)*100)/100;
+      }
     }
   }
   D.settings.catVer='r6';
