@@ -876,9 +876,6 @@ async function maybeSeed(){
     const r=await fetch('seed.json?t='+Date.now(),{cache:'no-store'});
     if(r.ok){
     const s=await r.json();
-    if(s&&s.id&&s.data&&D.settings.balSeed!==s.id){ D.settings.balSeed=s.id;
-      (s.data.acc||[]).forEach(sa=>{const bid='imp-acc-'+impHash(sa.name); const ex=(D.acc||[]).find(x=>x.id===bid);
-        if(ex&&sa.bal!=null){ ex.bal=num(sa.bal); openSet(ex); }}); }
     if(s&&s.id&&s.data&&D.settings.seedApplied!==s.id){
     const d=s.data;
     const idOf=n=>'imp-acc-'+impHash(n);
@@ -902,6 +899,9 @@ async function maybeSeed(){
     D.settings.seedApplied=s.id;
     imported=true;
     }
+    if(s&&s.id&&s.data&&D.settings.balSeed!==s.id){ D.settings.balSeed=s.id;
+      (s.data.acc||[]).forEach(sa=>{const bid='imp-acc-'+impHash(sa.name); const ex=(D.acc||[]).find(x=>x.id===bid);
+        if(ex&&sa.bal!=null){ ex.bal=num(sa.bal); openSet(ex); }}); }
     }
     }catch(e){}
     migrate();
