@@ -130,7 +130,7 @@ function sBalance(){
   const accRow=a=>`<div class="li" data-act="accEdit" data-id="${a.id}">
     <div class="ic" style="background:${a.group==='asset'?'var(--goldsoft)':'var(--greensoft)'};color:${a.group==='asset'?'var(--gold)':'var(--in)'}">${svg(a.kind==='cash'?'wallet':'card',17)}</div>
     <div><div class="nm">${esc(a.name||'حساب')}</div>
-      <div class="sb"><span>${esc(kindName(a.kind)+(a.upd?' · آخر تحديث '+dLabel(a.upd):''))}</span></div></div>
+      <div class="sb"><span>${esc(kindName(a.kind)+(a.upd?' · '+dLabel(a.upd):''))}</span></div></div>
     <span class="amt money">${nf(a.bal)}</span></div>`;
   const outRow=o=>`<div class="li" data-act="outEdit" data-id="${o.id}">
     <div class="ic" style="background:var(--goldsoft);color:var(--gold)">${svg('clock',17)}</div>
@@ -255,7 +255,7 @@ function sheetMove(){
     <input id="mvName" value="${esc(m.name||'')}" placeholder="${m.dir==='in'?'مثلاً مرتب المصنع':'مثلاً أكل البيت'}">
     <div id="mvCatWrap" style="display:${m.dir==='out'?'block':'none'}">
       <label class="f">التصنيف</label>
-      <div style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none">${CATS.map(c=>`<div class="chip ${m.cat===c?'on':''}" data-act="mvCat" data-v="${c}" style="height:34px;font-size:12px;flex:0 0 auto;padding:0 14px">${c}</div>`).join('')}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px">${CATS.map(c=>`<div class="chip ${m.cat===c?'on':''}" data-act="mvCat" data-v="${c}" style="height:34px;font-size:12px;flex:0 0 auto;padding:0 14px">${c}</div>`).join('')}</div>
     </div>
     <label class="f">التاريخ</label>
     <input id="mvDate" type="date" value="${m.date||todayISO()}">
@@ -383,7 +383,7 @@ function sGoldPage(){
     return `<div class="li" data-act="goldEdit" data-id="${g.id}">
       <div class="ic" style="background:var(--goldsoft);color:var(--gold)">${svg('coin',17)}</div>
       <div><div class="nm">${nf(g.grams)} جرام · عيار ${esc(g.karat||24)}</div>
-        <div class="sb"><span>${c?('اتكلفت '+nf(c)+' · '):''}${v-c>=0?'مكسب ':'خسارة '}${nf(Math.abs(v-c))}</span></div></div>
+        <div class="sb"><span>${c?('اتكلفت '+nf(c)):''}</span></div></div>
       <span class="amt money" style="color:var(--gold)">${nf(v)}</span></div>`};
   const html=`
    <div class="card pad" style="background:#FDF8EC">
@@ -417,7 +417,7 @@ function sheetGold(g){
     <div class="grid3">${[18,21,24].map(k=>`<div class="chip ${GK===k?'on':''}" data-act="goldKarat" data-k="${k}" style="height:38px">${k}</div>`).join('')}</div>
     <label class="f">سعر الجرام اللي اشتريت بيه</label>
     <input id="gcost" inputmode="decimal" value="${g.cost||''}" placeholder="سعر الجرام وقت الشراء">
-    <div class="muted" style="margin-top:6px">القيمة بتتحسب: الوزن × سعر الجرام النهاردة × العيار ÷ 24.</div>
+    <div class="muted" style="margin-top:6px">القيمة بتتحسب: الوزن × سعر الجرام النهاردة × العيار ÷ 24</div>
     <button class="btn" style="margin-top:14px" data-act="goldSave" data-id="${g.id}">حفظ</button>
     ${isNew?'':`<button class="btn sec" style="margin-top:8px" data-act="goldDel" data-id="${g.id}">امسح القطعة</button>`}
     <button class="btn sec" style="margin-top:10px" data-act="closeSheet">قفل</button>`);
@@ -477,7 +477,7 @@ function sReport(){
        <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="chev ${o?'open':''}">${svg('chev',16)}</span>${esc(m.name||'داخل')}</span>
        <span class="v money" style="color:var(--in);font-weight:700">+${nf(m.amt)}</span></div>
      ${o?`<div class="li"><div style="flex:1"><div class="nm" style="font-weight:500">${esc(accName(m.acc))}</div>
-        <div class="sb"><span class="num">${dLabel(m.date)}</span></div></div></div>`:''}
+        <div class="sb"><span class="dt">${dLabel(m.date)}</span></div></div></div>`:''}
    </div>`}).join(''):'<div class="card"><div class="empty">مفيش قبض مسجل الشهر ده.</div></div>'}
 
    <div class="h2">اتصرف في إيه</div>
@@ -486,7 +486,7 @@ function sReport(){
          <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="chev ${o?'open':''}">${svg('chev',16)}</span>${esc(c.c)}</span>
          <span class="v money" style="font-weight:700">${nf(c.total)}</span></div>
        ${o?c.items.map(m=>`<div class="li"><div style="flex:1"><div class="nm" style="font-weight:500">${esc(m.name||'خارج')}</div>
-         <div class="sb"><span>${esc(accName(m.acc))}</span>·<span class="num">${dLabel(m.date)}</span></div></div>
+         <div class="sb"><span>${esc(accName(m.acc))}</span>·<span class="dt">${dLabel(m.date)}</span></div></div>
          <span class="amt money" style="color:var(--out)">${nf(m.amt)}</span></div>`).join(''):''}
      </div>`}).join(''):'<div class="card"><div class="empty">مفيش مصاريف مسجلة الشهر ده.</div></div>'}
    ${xf.length?(()=>{const o=!!ROPEN['x'];return `<div class="h2">تحويلات · مش مصاريف</div>
@@ -495,7 +495,7 @@ function sReport(){
        <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="chev ${o?'open':''}">${svg('chev',16)}</span>تحويلات لأصول (خزنة/دهب)</span>
        <span class="v money" style="color:var(--info);font-weight:700">${nf(sum(xf,m=>m.amt))}</span></div>
      ${o?xf.map(m=>`<div class="li"><div class="ic" style="background:var(--bluesoft);color:var(--info)">${svg('fwd',17)}</div>
-     <div><div class="nm">${esc(m.name||'تحويل')}</div><div class="sb"><span>${esc(accName(m.acc))} ← ${esc(accName(m.to))}</span>·<span class="num">${dLabel(m.date)}</span></div></div>
+     <div><div class="nm">${esc(m.name||'تحويل')}</div><div class="sb"><span>${esc(accName(m.acc))} ← ${esc(accName(m.to))}</span>·<span class="dt">${dLabel(m.date)}</span></div></div>
      <span class="amt money" style="color:var(--info)">${nf(m.amt)}</span></div>`).join(''):''}
    </div>`})():''}
    <div class="card">
@@ -505,9 +505,9 @@ function sReport(){
        <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="chev ${o?'open':''}">${svg('chev',16)}</span>التحويش</span>
        <span class="v" style="font-size:15px;color:var(--info);font-weight:700">${money(hawas)}</span></div>
        ${o?xf.map(m=>`<div class="li"><div style="flex:1"><div class="nm" style="font-weight:500">${esc(m.name||'تحويل')}</div>
-         <div class="sb"><span>${esc(accName(m.acc))} ← ${esc(accName(m.to))}</span>·<span class="num">${dLabel(m.date)}</span></div></div>
+         <div class="sb"><span>${esc(accName(m.acc))} ← ${esc(accName(m.to))}</span>·<span class="dt">${dLabel(m.date)}</span></div></div>
          <span class="amt money" style="color:var(--info)">${nf(m.amt)}</span></div>`).join(''):''}`})():''}
-     <div class="row"><span class="k" style="font-weight:700;color:var(--ink)">الفاضل (القبض − اتصرف − التحويش)</span>
+     <div class="row"><span class="k" style="font-weight:700;color:var(--ink)">الفاضل بعد التحويش</span>
        <span class="v" style="font-size:16px;color:${leftAfter>=0?'var(--green)':'var(--out)'}">${money(leftAfter)}</span></div>
    </div>
 
