@@ -1002,11 +1002,11 @@ function accKindName(k){const x=ACC_KINDS.find(a=>a[0]===k);return x?x[1]:'تا�
 function seedBalance(){
   let ch=false;
   if(!Array.isArray(D.acc)){ D.acc=[
-    {id:uid(),name:'حساب المصنع',bal:0,kind:'bank',upd:''},
-    {id:uid(),name:'حسابي في البنك',bal:0,kind:'bank',upd:''},
-    {id:uid(),name:'فودافون كاش',bal:0,kind:'wallet',upd:''},
-    {id:uid(),name:'كاش في المحفظة',bal:0,kind:'cash',upd:''},
-    {id:uid(),name:'كاش في البيت',bal:0,kind:'cash',upd:''}]; ch=true; }
+    {id:'acc-plant',name:'حساب المصنع',bal:0,kind:'bank',upd:''},
+    {id:'acc-bank',name:'حسابي في البنك',bal:0,kind:'bank',upd:''},
+    {id:'acc-vodafone',name:'فودافون كاش',bal:0,kind:'wallet',upd:''},
+    {id:'acc-wallet',name:'كاش في المحفظة',bal:0,kind:'cash',upd:''},
+    {id:'acc-home',name:'كاش في البيت',bal:0,kind:'cash',upd:''}]; ch=true; }
   if(!Array.isArray(D.out)){ D.out=[]; ch=true; }
   const m=month(mKey());
   if(!Array.isArray(m.oblig)){ m.oblig=[]; ch=true; }
