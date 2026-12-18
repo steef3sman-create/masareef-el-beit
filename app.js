@@ -45,7 +45,6 @@ function load(){
   else {
     D=blank();
     if(old&&old.code) D.code=old.code;                        /* نفس مفتاح البيت عشان المزامنة تفضل شغالة */
-    if(old&&old.settings){ D.settings.goldPrice21=num(old.settings.goldPrice21); D.settings.goldPriceDate=old.settings.goldPriceDate||''; }
   }
   ['acc','out','oblig','gold','move'].forEach(k=>{if(!Array.isArray(D[k]))D[k]=[]});
   if(!D.settings) D.settings={goldPrice21:0,goldPriceDate:''};
@@ -162,7 +161,7 @@ function sBalance(){
      <div class="li" data-act="goldOpen">
        <div class="ic" style="background:var(--goldsoft);color:#8C6A2C">${svg('coin',17)}</div>
        <div><div class="nm">الدهب ${gs.length?('· '+nf(goldGrams())+' جرام'):''}</div>
-         <div class="sb"><span>${p?('بسعر جرام '+nf(p)+' يوم '+dLabel(pd)):'اكتب سعر الجرام'}</span></div></div>
+         <div class="sb"><span>${p?(pd?('بسعر جرام '+nf(p)+' · يوم '+dLabel(pd)):('بسعر جرام '+nf(p)+' · حدّثه')):'اكتب سعر الجرام'}</span></div></div>
        <span class="amt money" style="color:#8C6A2C">${nf(gVal)}</span></div>
      ${as.map(accRow).join('')}
      <div class="row" style="border-top:1px solid var(--line);padding-top:11px">
