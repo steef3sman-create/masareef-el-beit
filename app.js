@@ -120,13 +120,16 @@ function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('sh
 let ROUTE={name:'home',param:null};
 function parseHash(){
   const h=(location.hash||'#/home').replace(/^#\/?/,'');
-  const [name,param]=h.split('/');
-  ROUTE={name:name||'home',param:param||null};
+  const qi=h.indexOf('?');
+  const path=qi<0?h:h.slice(0,qi);
+  const q=qi<0?'':h.slice(qi+1);
+  const [name,param]=path.split('/');
+  ROUTE={name:name||'home',param:param||null,q:q};
 }
 function go(r){ location.hash='#/'+r; }
 const SCREEN_OF={home:'home',expenses:'expenses',add:'expenses',smart:'expenses',savings:'savings',transfer:'savings',
   vault:'vault',gold:'vault',goldadd:'vault',invest:'vault',investadd:'vault',cards:'cards',card:'cards',
-  installments:'cards',reports:'reports',settings:'settings',people:'settings',perm:'settings',balance:'balance'};
+  installments:'cards',reports:'reports',settings:'settings',people:'settings',perm:'settings',balance:'balance',import:'balance'};
 const NEEDS_EDIT=['add','smart','transfer','goldadd','investadd','people','perm'];
 function blocked(){
   const sc=SCREEN_OF[ROUTE.name]||'home';
@@ -143,7 +146,7 @@ function render(){
   }
   const map={home:sHome,vault:sVault,expenses:sExpenses,add:sAdd,smart:sSmart,savings:sSavings,transfer:sTransfer,
     gold:sGold,goldadd:sGoldAdd,invest:sInvest,investadd:sInvestAdd,cards:sCards,card:sCard,
-    installments:sInstallments,reports:sReports,settings:sSettings,people:sPeople,perm:sPerm,balance:sBalance};
+    installments:sInstallments,reports:sReports,settings:sSettings,people:sPeople,perm:sPerm,balance:sBalance,import:sImport};
   const fn=map[ROUTE.name]||sHome;
   const v=fn()||{};
   paint(v);
@@ -233,14 +236,14 @@ function doSetup(){
   D.code=newCode();
   D.users.push(u); me=u; sessionStorage.setItem('beit.session',u.id);
   month(mKey()).shares[u.id]=6000;
-  save(); go('home'); render();
+  save(); if(location.hash.indexOf('#/import')===0){ render(); } else { go('home'); render(); }
 }
 function doLogin(){
   const u=loginUser||D.users[0];
   if(loginPin.length!==4) return toast('اكتب 4 أرقام');
   if(loginPin!==u.pin){ loginPin=''; render(); return toast('الرقم السري غلط'); }
   me=u; sessionStorage.setItem('beit.session',u.id); loginPin='';
-  save(); go('home'); render();
+  save(); if(location.hash.indexOf('#/import')===0){ render(); } else { go('home'); render(); }
 }
 
 /* ---------- home ---------- */
@@ -1184,4 +1187,230 @@ document.addEventListener('click',e=>{
   if(a==='obEdit'){ const m0=month(mKey()); const x=(m0.oblig||[]).find(v=>v.id===id); if(x) sheetObl(x); return; }
   if(a==='obSave'){ obSave(id); return; }
   if(a==='delObl'){ const m=month(mKey()); m.oblig=(m.oblig||[]).filter(v=>v.id!==id); save(); render(); return; }
+});
+
+/* ---------- استيراد أرقام من لينك (#/import?d=…) ---------- */
+let IMP=null, IMPDONE=false;
+
+function b64uDecode(s){
+  s=String(s||'').replace(/-/g,'+').replace(/_/g,'/');
+  while(s.length%4) s+='=';
+  const bin=atob(s), by=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) by[i]=bin.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(by);
+}
+const IMP_STOP=['في','على','من','مع','حساب','حسابي','عندي'];
+const IMP_ALIAS={'خزنه':'بيت'};
+function impNorm(s){
+  return String(s==null?'':s).toLowerCase()
+    .replace(/[\u064B-\u0652\u0670\u0640]/g,'')
+    .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+    .replace(/[^\p{L}\p{N}]+/gu,' ')
+    .replace(/\s+/g,' ').trim();
+}
+function impTokens(s){
+  return impNorm(s).split(' ').filter(Boolean)
+    .map(t=>t.replace(/^ال/,'')).map(t=>IMP_ALIAS[t]||t)
+    .filter(t=>t&&IMP_STOP.indexOf(t)<0);
+}
+function impScore(a,b){
+  const A=impTokens(a), B=impTokens(b);
+  if(!A.length||!B.length) return 0;
+  const sa=new Set(A), sb=new Set(B);
+  if(sa.size===sb.size&&A.every(t=>sb.has(t))) return 100;
+  const small=sa.size<=sb.size?sa:sb, big=sa.size<=sb.size?sb:sa;
+  let ok=true; small.forEach(t=>{ if(!big.has(t)) ok=false; });
+  return ok?(40+20*(small.size/big.size)):0;
+}
+function impBest(name,list){
+  let best=null, bs=0, tie=false;
+  list.forEach(x=>{
+    const s=impScore(name,x);
+    if(s>bs){ bs=s; best=x; tie=false; }
+    else if(s===bs&&s>0&&x!==best){ tie=true; }
+  });
+  return (best&&!tie&&bs>0)?best:null;
+}
+function impSub(a,b){
+  const A=impTokens(a), B=impTokens(b);
+  if(!A.length||!B.length) return false;
+  const sa=new Set(A), sb=new Set(B);
+  return A.every(t=>sb.has(t))||B.every(t=>sa.has(t));
+}
+function impParse(){
+  const q=ROUTE.q||'';
+  const m=/(?:^|&)d=([^&]+)/.exec(q);
+  if(!m) return null;
+  let obj;
+  try{ obj=JSON.parse(b64uDecode(decodeURIComponent(m[1]))); }catch(e){ return null; }
+  if(!obj||typeof obj!=='object'||obj.v!==1) return null;
+  const isN=x=>typeof x==='number'&&isFinite(x);
+  const isS=x=>typeof x==='string'&&x.trim()!=='';
+  const p={a:[],o:[],b:[],g:null};
+  if(obj.a!=null){
+    if(!Array.isArray(obj.a)) return null;
+    for(const x of obj.a){
+      if(!Array.isArray(x)||!isS(x[0])||!isN(x[1])) return null;
+      const kind=(typeof x[2]==='string'?x[2]:'cash');
+      if(['cash','bank','wallet','other'].indexOf(kind)<0) return null;
+      p.a.push({name:x[0].trim(),bal:x[1],kind});
+    }
+  }
+  if(obj.o!=null){
+    if(!Array.isArray(obj.o)) return null;
+    for(const x of obj.o){
+      if(!Array.isArray(x)||!isS(x[0])||!isN(x[1])) return null;
+      p.o.push({name:x[0].trim(),amt:x[1]});
+    }
+  }
+  if(obj.b!=null){
+    if(!Array.isArray(obj.b)) return null;
+    for(const x of obj.b){
+      if(!Array.isArray(x)||!isS(x[0])||!isN(x[1])) return null;
+      p.b.push({label:x[0].trim(),amt:x[1]});
+    }
+  }
+  if(obj.g!=null){
+    if(!Array.isArray(obj.g)||obj.g.length!==3) return null;
+    if(!isN(obj.g[0])||!isN(obj.g[1])||!isN(obj.g[2])) return null;
+    if(obj.g[0]<=0||obj.g[1]<=0||obj.g[2]<=0) return null;
+    p.g={grams:obj.g[0],karat:obj.g[1],price:obj.g[2]};
+  }
+  if(!p.a.length&&!p.o.length&&!p.b.length&&!p.g) return null;
+  return p;
+}
+function impPlan(p){
+  seedBalance();
+  const ds=new Set(D.del||[]);
+  const accs=(D.acc||[]).filter(x=>x&&!ds.has(x.id));
+  const outs=(D.out||[]).filter(x=>x&&!ds.has(x.id));
+  const m=month(mKey());
+  const obl=(m.oblig||[]).filter(x=>x&&!ds.has(x.id));
+  const plan={accounts:[],outs:[],obls:[],gold:null};
+  plan.accounts=p.a.map(it=>{
+    const hit=impBest(it.name,accs.map(a=>a.name||''));
+    const tgt=hit?accs.find(a=>(a.name||'')===hit):null;
+    return {name:it.name,bal:it.bal,kind:it.kind,target:tgt,same:tgt?num(tgt.bal)===it.bal:false};
+  });
+  plan.outs=p.o.map(it=>{
+    const hit=impBest(it.name,outs.map(a=>a.name||''));
+    const tgt=hit?outs.find(a=>(a.name||'')===hit):null;
+    return {name:it.name,amt:it.amt,target:tgt,same:tgt?num(tgt.amt)===it.amt:false};
+  });
+  if(p.g){
+    const same=(D.gold||[]).filter(g=>g&&num(g.karat)===p.g.karat);
+    const t=same.length===1?same[0]:null;
+    plan.gold={grams:p.g.grams,karat:p.g.karat,price:p.g.price,target:t,multi:same.length>1,
+      same:!!(t&&num(t.grams)===p.g.grams&&num(t.price)===p.g.price)};
+  }
+  const insts=(D.tx||[]).filter(t=>t&&!t.paid&&t.kind==='install');
+  plan.obls=p.b.map(it=>{
+    let hit=obl.find(o=>impSub(it.label,o.label)&&num(o.amt)===it.amt);
+    if(hit) return {label:it.label,amt:it.amt,state:'covered',why:'مسجل عندك كالتزام شهري: «'+(hit.label||'')+'»'};
+    hit=insts.find(t=>impSub(it.label,t.desc||'')&&num(t.monthly)===it.amt);
+    if(hit) return {label:it.label,amt:it.amt,state:'covered',why:'البرنامج حاسبه من الأقساط: «'+(hit.desc||'قسط')+'»'};
+    const fixSame=(m.fixed||[]).filter(f=>num(f.amt)===it.amt);
+    hit=fixSame.find(f=>impSub(it.label,f.label))||(fixSame.length===1?fixSame[0]:null);
+    if(hit) return {label:it.label,amt:it.amt,state:'covered',why:'محسوب في المصاريف الثابتة: «'+(hit.label||'')+'»'};
+    return {label:it.label,amt:it.amt,state:'add',why:'هيتضاف كالتزام شهري'};
+  });
+  return plan;
+}
+function impLine(k,v,note,color){
+  return '<div class="row"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>'+
+    '<div class="muted" style="margin:-6px 2px 9px'+(color?';color:'+color:'')+'">'+note+'</div>';
+}
+function sImport(){
+  if(IMPDONE){
+    return {title:'تم',sub:'',tab:'home',notab:true,html:
+      '<div class="card pad" style="text-align:center;padding:30px 18px;margin-top:10px">'+
+      '<div style="width:54px;height:54px;border-radius:50%;background:var(--greensoft);color:#2F6A59;display:flex;align-items:center;justify-content:center;margin:0 auto 12px">'+svg('check',28)+'</div>'+
+      '<div style="font-size:17px;font-weight:800">تم</div>'+
+      '<div class="muted" style="margin-top:6px">الأرقام اتسجلت. بنرجعك على «رصيدي»…</div></div>'};
+  }
+  const p=impParse();
+  if(!p){
+    return {title:'لينك الأرقام',sub:'',tab:'home',notab:true,html:
+      '<div class="card pad" style="text-align:center;padding:28px 18px;margin-top:10px">'+
+      '<div style="width:52px;height:52px;border-radius:50%;background:var(--redsoft);color:#A9472E;display:flex;align-items:center;justify-content:center;margin:0 auto 12px">'+svg('x',24)+'</div>'+
+      '<div style="font-size:16px;font-weight:800">اللينك مش سليم</div>'+
+      '<div class="muted" style="margin-top:8px">مفيش أي حاجة اتغيرت في البرنامج. لو اللينك اتقطع وانت بتنقله، خليه يتبعت تاني كامل.</div>'+
+      '<button class="btn sec" style="margin-top:16px" data-act="go" data-to="home">رجوع للرئيسية</button></div>'};
+  }
+  const plan=impPlan(p);
+  IMP={p,plan};
+  const nAdd=plan.accounts.filter(a=>!a.target).length+plan.outs.filter(o=>!o.target).length+
+    (plan.gold&&!plan.gold.target?1:0)+plan.obls.filter(o=>o.state==='add').length;
+  const nUpd=plan.accounts.filter(a=>a.target&&!a.same).length+plan.outs.filter(o=>o.target&&!o.same).length+
+    (plan.gold&&plan.gold.target&&!plan.gold.same?1:0);
+  let html='<div class="card pad" style="background:#F4FAF7;border-color:#D9E7E0;margin-top:4px">'+
+    '<div style="font-size:13px;font-weight:700;color:var(--green);display:flex;gap:6px;align-items:center">'+svg('shield',15)+'أرقام جاية من لينك</div>'+
+    '<div class="muted" style="margin-top:6px">دي الأرقام اللي هتتسجل. مفيش حاجة بتتغير غير لما تضغط «تمام، ضيفهم».</div></div>';
+  if(plan.accounts.length){
+    html+='<div class="h2">الحسابات</div><div class="card pad">'+
+      plan.accounts.map(a=>impLine(esc(a.name)+(a.target&&a.target.name!==a.name?' <span class="muted" style="font-size:10.5px">(عندك: '+esc(a.target.name)+')</span>':''),
+        money(a.bal),
+        a.target?(a.same?'الرقم نفسه عندك، مش هيتغير':'هيتحدّث من '+nf(a.target.bal)+' لـ '+nf(a.bal)):'حساب جديد هيتضاف',
+        a.target&&a.same?'#8A968F':'#0E5344')).join('')+'</div>';
+  }
+  if(plan.outs.length){
+    html+='<div class="h2">ليا بره</div><div class="card pad">'+
+      plan.outs.map(o=>impLine(esc(o.name)+(o.target&&o.target.name!==o.name?' <span class="muted" style="font-size:10.5px">(عندك: '+esc(o.target.name)+')</span>':''),
+        money(o.amt),
+        o.target?(o.same?'الرقم نفسه عندك، مش هيتغير':'هيتحدّث من '+nf(o.target.amt)+' لـ '+nf(o.amt)):'هيتضاف للي ليا بره',
+        o.target&&o.same?'#8A968F':'#8C6A2C')).join('')+'</div>';
+  }
+  if(plan.gold){
+    const g=plan.gold;
+    html+='<div class="h2">الذهب</div><div class="card pad">'+
+      impLine(nf(g.grams)+' جرام عيار '+g.karat, money(g.grams*g.price),
+        (g.target?(g.same?'نفس اللي عندك':'هيتحدّث'):(g.multi?'قطعة جديدة هتتضاف':'هيتضاف'))+
+        ' · سعر الجرام '+nf(g.price)+' · سعر جرام 21 هيبقى '+nf(Math.round(g.price*21/g.karat)),
+        g.target&&g.same?'#8A968F':'#8C6A2C')+'</div>';
+  }
+  if(plan.obls.length){
+    html+='<div class="h2">الالتزامات</div><div class="card pad">'+
+      plan.obls.map(o=>impLine(esc(o.label), money(o.amt),
+        (o.state==='add'?'هيتضاف كالتزام شهري':'✓ '+o.why),
+        o.state==='add'?'#A9472E':'#2F6A59')).join('')+'</div>'+
+      '<div class="muted" style="margin:7px 4px 0">اللي مكتوب جنبه ✓ البرنامج حاسبه خلاص، ومش هيتضاف تاني عشان مايتحسبش مرتين.</div>';
+  }
+  html+='<div class="muted" style="text-align:center;padding:12px 4px 0">'+
+    (nAdd||nUpd?('هيتضاف '+nAdd+' · هيتحدّث '+nUpd):'كله عندك بنفس الأرقام، مفيش حاجة هتتغير')+'</div>'+
+    '<button class="btn" style="margin-top:10px" data-act="impOk">تمام، ضيفهم</button>'+
+    '<button class="btn sec" style="margin-top:8px" data-act="impCancel">إلغاء</button>';
+  return {title:'أرقام من لينك',sub:'راجع قبل ما تتسجل',tab:'home',notab:true,html};
+}
+function impApply(){
+  if(!IMP) return;
+  const plan=IMP.plan;
+  if(!Array.isArray(D.acc)) D.acc=[];
+  if(!Array.isArray(D.out)) D.out=[];
+  if(!Array.isArray(D.gold)) D.gold=[];
+  const m=month(mKey()); if(!Array.isArray(m.oblig)) m.oblig=[];
+  plan.accounts.forEach(a=>{
+    if(a.target){ if(num(a.target.bal)!==a.bal){ a.target.bal=a.bal; a.target.upd=todayISO(); } }
+    else D.acc.push({id:uid(),name:a.name,bal:a.bal,kind:a.kind,mine:true,upd:todayISO()});
+  });
+  plan.outs.forEach(o=>{
+    if(o.target){ if(num(o.target.amt)!==o.amt) o.target.amt=o.amt; }
+    else D.out.push({id:uid(),name:o.name,amt:o.amt});
+  });
+  if(plan.gold){
+    const g=plan.gold;
+    if(g.target){ g.target.grams=g.grams; g.target.karat=g.karat; g.target.price=g.price; if(!g.target.date) g.target.date=todayISO(); }
+    else D.gold.push({id:uid(),grams:g.grams,karat:g.karat,price:g.price,date:todayISO()});
+    const p21=Math.round(g.price*21/g.karat*1000)/1000;
+    if(num(D.settings.goldPrice21)!==p21) D.settings.goldPrice21=p21;
+  }
+  plan.obls.filter(o=>o.state==='add').forEach(o=>{ m.oblig.push({id:uid(),label:o.label,amt:o.amt}); });
+  save();
+  IMPDONE=true; render();
+  setTimeout(()=>{ IMPDONE=false; IMP=null; go('balance'); },1700);
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]'); if(!el) return;
+  const a=el.dataset.act;
+  if(a==='impOk'){ impApply(); return; }
+  if(a==='impCancel'){ IMP=null; IMPDONE=false; go('balance'); return; }
 });
