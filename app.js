@@ -36,12 +36,13 @@ function arDigits(s){return String(s).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨�
 function num(v){const x=parseFloat(arDigits(String(v==null?'':v)).replace(/[^\d.\-]/g,''));return isNaN(x)?0:x}
 
 /* ---------- store ---------- */
-let D=null;
+let D=null, RESET=false;
 function blank(){return {v:V,code:'',del:[],settings:{goldPrice21:0,goldPriceDate:''},acc:[],out:[],oblig:[],gold:[],move:[]}}
 function load(){
   let old=null;
   try{const raw=localStorage.getItem(LSKEY); old=raw?JSON.parse(raw):null}catch(e){old=null}
-  if(old&&old.v===V){ D=Object.assign(blank(),old); }
+  RESET=!(old&&old.v===V);
+  if(!RESET){ D=Object.assign(blank(),old); }
   else {
     D=blank();
     if(old&&old.code) D.code=old.code;                        /* نفس مفتاح البيت عشان المزامنة تفضل شغالة */
@@ -49,9 +50,9 @@ function load(){
   ['acc','out','oblig','gold','move'].forEach(k=>{if(!Array.isArray(D[k]))D[k]=[]});
   if(!D.settings) D.settings={goldPrice21:0,goldPriceDate:''};
   if(!D.code) D.code=(typeof newCode==='function')?newCode():'';
-  save(true);
+  save(true,RESET);
 }
-function save(quiet){ try{localStorage.setItem(LSKEY,JSON.stringify(D))}catch(e){ if(!quiet) toast('مش قادر يحفظ') } if(D.code&&typeof schedulePush==='function') schedulePush(); }
+function save(quiet,noPush){ try{localStorage.setItem(LSKEY,JSON.stringify(D))}catch(e){ if(!quiet) toast('مش قادر يحفظ') } if(!noPush&&D.code&&typeof schedulePush==='function') schedulePush(); }
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
 
 /* ---------- money model ---------- */
@@ -532,3 +533,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&typeof s
 
 load();
 render();
+if(RESET&&typeof pull==='function'){
+  /* أول فتح بعد التصفير: نسحب الأول — لو فيه بلوب جديد على السيرفر ناخده، ولو قديم نرفع الفاضي فوقه */
+  pull().then(()=>{ if(SYNC.dirty&&typeof push==='function') push(); }).catch(()=>{});
+}

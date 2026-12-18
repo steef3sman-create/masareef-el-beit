@@ -37,7 +37,7 @@ function setState(s){
 async function pull(){
   if(!D.code) return;
   const r=await rpc('beit_get',{p_code:D.code});
-  if(!r) return;
+  if(!r){ SYNC.dirty=true; return; }   /* مفيش بلوب على السيرفر: نرفع اللي عندنا */
   const remote=r.data||{};
   if(remote.v!==V){ SYNC.ver=r.version; SYNC.dirty=true; setState('busy'); return; }  /* بلوب قديم: نستبدله بالجديد */
   const code=D.code;
