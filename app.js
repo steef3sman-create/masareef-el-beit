@@ -435,9 +435,16 @@ function sReport(){
   const cats=[];
   exps.forEach(m=>{const c=m.cat||'أخرى';let x=cats.find(y=>y.c===c);if(!x){x={c:c,items:[],total:0};cats.push(x)}x.items.push(m);x.total+=num(m.amt)});
   cats.sort((a,b)=>b.total-a.total);
-  const netAll=sum(all,m=>(m.dir==='in'?num(m.amt):(m.dir==='out'?-num(m.amt):0)));
+  const inAv=x=>x&&x.group!=='asset';
+  const availDelta=m=>{
+    const a=accs().find(x=>x.id===m.acc), t=(m.dir==='xfer')?accs().find(x=>x.id===m.to):null;
+    if(m.dir==='in') return inAv(a)?num(m.amt):0;
+    if(m.dir==='out') return inAv(a)?-num(m.amt):0;
+    return (inAv(a)?-num(m.amt):0)+(inAv(t)?num(m.amt):0);
+  };
+  const netAll=sum(all,availDelta);
   const start=k+'-01';
-  const netBefore=sum(all.filter(m=>String(m.date||'')<start),m=>(m.dir==='in'?num(m.amt):(m.dir==='out'?-num(m.amt):0)));
+  const netBefore=sum(all.filter(m=>String(m.date||'')<start),availDelta);
   const openingTotal=availNow()-netAll;
   const openMonth=openingTotal+netBefore, closeMonth=openMonth+inSum-outSum;
   const line=(n,v,cls)=>`<div class="row"><span class="k">${n}</span><span class="v ${cls||''}">${money(v)}</span></div>`;
