@@ -457,6 +457,7 @@ function sReport(){
   const cats=[];
   exps.forEach(m=>{const c=m.cat||'أخرى';let x=cats.find(y=>y.c===c);if(!x){x={c:c,items:[],total:0};cats.push(x)}x.items.push(m);x.total+=num(m.amt)});
   cats.sort((a,b)=>b.total-a.total);
+  const contrib=sum(ins.filter(m=>String(m.name||'').indexOf('مساهمة الزملاء')>=0||String(m.cat||'').indexOf('مساهمة الزملاء')>=0),m=>m.amt);
   const inAv=x=>x&&x.group!=='asset';
   const availDelta=m=>{
     const a=accs().find(x=>x.id===m.acc), t=(m.dir==='xfer')?accs().find(x=>x.id===m.to):null;
@@ -480,31 +481,46 @@ function sReport(){
      <h3>${mLabel(k)}</h3>
      <div class="ibtn" data-act="moNext">${svg('fwd',18)}</div>
    </div>
-   <div class="pot" style="background:linear-gradient(160deg,#126653,#0C4E42)">
-     <div class="ph"><span>القبض الشهر ده</span><span class="tag">${nf(ins.length)} حركة</span></div>
-     <div class="big" style="margin-top:6px"><span class="money">${nf(inSum)}</span><span class="cur">ج.م</span></div>
-     <div class="pf" style="border-top:1px solid rgba(255,255,255,.16);padding-top:10px;margin-top:12px">
-       <span>اتصرف <b>${nf(outSum)}</b></span><span>الفاضل <b>${nf(leftAfter)}</b></span></div>
+   ${(()=>{const openIn=!!ROPEN['sec:in'],openOut=!!ROPEN['sec:out'];return `
+   <div class="pot" style="background:linear-gradient(160deg,#126653,#0C4E42);padding-bottom:14px">
+     <div class="row acc" data-act="rptT" data-id="sec:in" style="border:0;padding:0;cursor:pointer;align-items:flex-start">
+       <div style="flex:1">
+         <div class="ph"><span>القبض الشهر ده</span><span class="tag">${nf(ins.length)} حركة</span></div>
+         <div class="big" style="margin-top:6px"><span class="money">${nf(inSum)}</span><span class="cur">ج.م</span></div>
+       </div>
+       <span class="chev ${openIn?'open':''}" style="background:rgba(255,255,255,.16);color:#fff;margin-top:2px">${svg('chev',18)}</span>
+     </div>
+     <div class="row acc" data-act="rptT" data-id="sec:out" style="border:0;border-top:1px solid rgba(255,255,255,.16);padding:12px 0 0;margin-top:10px;cursor:pointer;align-items:flex-start">
+       <div style="flex:1">
+         <div class="ph"><span>اتصرف</span></div>
+         <div class="big" style="margin-top:6px"><span class="money">${nf(outSum)}</span><span class="cur">ج.م</span></div>
+       </div>
+       <span class="chev ${openOut?'open':''}" style="background:rgba(255,255,255,.16);color:#fff;margin-top:2px">${svg('chev',18)}</span>
+     </div>
    </div>
-
-   <div class="h2">القبض</div>
-   ${ins.length?ins.map(m=>{const o=!!ROPEN['in:'+m.id];return `<div class="card" style="margin-bottom:10px">
-     <div class="row acc" data-act="rptT" data-id="in:${m.id}" style="padding:12px;cursor:pointer">
-       <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="chev ${o?'open':''}">${svg('chev',16)}</span>${esc(m.name||'داخل')}</span>
-       <span class="v money" style="color:var(--in);font-weight:700">+${nf(m.amt)}</span></div>
-     ${o?`<div class="li"><div style="flex:1"><div class="nm" style="font-weight:500">${esc(accName(m.acc))}</div>
-        <div class="sb"><span class="dt">${dLabel(m.date)}</span></div></div></div>`:''}
-   </div>`}).join(''):'<div class="card"><div class="empty">مفيش قبض مسجل الشهر ده.</div></div>'}
-
-   <div class="h2">اتصرف في إيه</div>
-   ${cats.length?cats.map(c=>{const o=!!ROPEN['c:'+c.c];return `<div class="card" style="margin-bottom:10px">
+   <div class="card" style="margin-top:10px">
+     <div class="row"><span class="k" style="font-weight:700;color:var(--ink)">الفاضل</span>
+       <span class="v" style="font-size:18px;font-weight:700;color:${leftAfter>=0?'var(--green)':'var(--out)'}">${money(leftAfter)}</span></div>
+   </div>
+   ${openIn?`<div class="card" style="margin-top:10px">
+     ${ins.length?ins.map(m=>`<div class="li"><div style="flex:1"><div class="nm" style="font-weight:500">${esc(m.name||'داخل')}</div>
+       <div class="sb"><span>${esc(accName(m.acc))}</span><span class="dt">${dLabel(m.date)}</span></div></div>
+       <span class="amt money" style="color:var(--in)">+${nf(m.amt)}</span></div>`).join(''):'<div class="empty">مفيش قبض مسجل الشهر ده.</div>'}
+   </div>`:''}
+   ${openOut?`<div class="h2">اتصرف في إيه</div>
+   ${cats.length?cats.map(c=>{const o=!!ROPEN['c:'+c.c];const isCar=c.c.indexOf('العربية')===0;return `<div class="card" style="margin-bottom:10px">
        <div class="row acc" data-act="rptT" data-id="c:${esc(c.c)}" style="padding:12px;cursor:pointer">
          <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="chev ${o?'open':''}">${svg('chev',16)}</span>${esc(c.c)}</span>
          <span class="v money" style="font-weight:700">${nf(c.total)}</span></div>
+       ${isCar&&contrib>0?`<div class="row" style="padding:0 12px 8px"><span class="k" style="font-size:12px;color:var(--muted)">ناقص مساهمة الزملاء</span>
+         <span class="v money" style="font-size:12.5px;color:var(--in)">−${nf(contrib)}</span></div>
+       <div class="row" style="padding:0 12px 12px"><span class="k" style="font-size:12.5px;font-weight:700;color:var(--ink)">صافي تكلفة العربية</span>
+         <span class="v money" style="font-size:13px;font-weight:700">${nf(c.total-contrib)}</span></div>`:''}
        ${o?c.items.map(m=>`<div class="li"><div style="flex:1"><div class="nm" style="font-weight:500">${esc(m.name||'خارج')}</div>
-         <div class="sb"><span>${esc(accName(m.acc))}</span>·<span class="dt">${dLabel(m.date)}</span></div></div>
+         <div class="sb"><span>${esc(accName(m.acc))}</span><span class="dt">${dLabel(m.date)}</span></div></div>
          <span class="amt money" style="color:var(--out)">${nf(m.amt)}</span></div>`).join(''):''}
-     </div>`}).join(''):'<div class="card"><div class="empty">مفيش مصاريف مسجلة الشهر ده.</div></div>'}
+     </div>`}).join(''):'<div class="card"><div class="empty">مفيش مصاريف مسجلة الشهر ده.</div></div>'}`:''}
+   `})()}
    ${xf.length?(()=>{const o=!!ROPEN['x'];return `<div class="h2">تحويلات · مش مصاريف</div>
    <div class="card">
      <div class="row acc" data-act="rptT" data-id="x" style="padding:12px;cursor:pointer">
