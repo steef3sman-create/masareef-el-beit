@@ -468,7 +468,7 @@ function sReport(){
        <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="pm">${o?'−':'+'}</span>${esc(m.name||'داخل')}</span>
        <span class="v money" style="color:#2F6A59;font-weight:700">+${nf(m.amt)}</span></div>
      ${o?`<div class="li"><div style="flex:1"><div class="nm" style="font-weight:500">${esc(accName(m.acc))}</div>
-        <div class="sb"><span class="num">${dLabel(m.date)}</span>·<span>قبض</span></div></div></div>`:''}
+        <div class="sb"><span class="num">${dLabel(m.date)}</span></div></div></div>`:''}
    </div>`}).join(''):'<div class="card"><div class="empty">مفيش قبض مسجل الشهر ده.</div></div>'}
 
    <div class="h2">اتصرف في إيه</div>
