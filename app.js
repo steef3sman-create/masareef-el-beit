@@ -19,6 +19,7 @@ trash:'<path d="M5 7h14M9.5 7V5.2h5V7M6.6 7l.8 12.2A1.6 1.6 0 0 0 9 20.8h6a1.6 1
 check:'<path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',
 arrowIn:'<path d="M12 4v13m0 0l-5-5m5 5l5-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
 arrowOut:'<path d="M12 20V7m0 0l-5 5m5-5l5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+chev:'<path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
 gear:'<path d="M4 7.5h7.2M17.2 7.5H20M4 16.5h2.6M11.6 16.5H20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="14.4" cy="7.5" r="2.7" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.8" cy="16.5" r="2.7" fill="none" stroke="currentColor" stroke-width="1.7"/>'
 };
 const svg=(n,s=20)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24">'+I[n]+'</svg>';
@@ -127,31 +128,30 @@ function sBalance(){
   const avail=avSum, after=avail+outSum, rem=after-obSum;
   const p=num(D.settings.goldPrice21), pd=D.settings.goldPriceDate||'';
   const accRow=a=>`<div class="li" data-act="accEdit" data-id="${a.id}">
-    <div class="ic" style="background:${a.group==='asset'?'var(--goldsoft)':'var(--greensoft)'};color:${a.group==='asset'?'#8C6A2C':'#2F6A59'}">${svg(a.kind==='cash'?'wallet':'card',17)}</div>
+    <div class="ic" style="background:${a.group==='asset'?'var(--goldsoft)':'var(--greensoft)'};color:${a.group==='asset'?'var(--gold)':'var(--in)'}">${svg(a.kind==='cash'?'wallet':'card',17)}</div>
     <div><div class="nm">${esc(a.name||'حساب')}</div>
-      <div class="sb"><span>${kindName(a.kind)}</span>${a.upd?`·<span class="num">آخر تحديث ${dLabel(a.upd)}</span>`:''}</div></div>
+      <div class="sb"><span>${esc(kindName(a.kind)+(a.upd?' · آخر تحديث '+dLabel(a.upd):''))}</span></div></div>
     <span class="amt money">${nf(a.bal)}</span></div>`;
   const outRow=o=>`<div class="li" data-act="outEdit" data-id="${o.id}">
-    <div class="ic" style="background:var(--goldsoft);color:#8C6A2C">${svg('clock',17)}</div>
+    <div class="ic" style="background:var(--goldsoft);color:var(--gold)">${svg('clock',17)}</div>
     <div><div class="nm">${esc(o.name||'ليا بره')}</div><div class="sb"><span>ليا بره</span></div></div>
-    <span class="amt money" style="color:#8C6A2C">${nf(o.amt)}</span></div>`;
+    <span class="amt money" style="color:var(--gold)">${nf(o.amt)}</span></div>`;
   const obRow=o=>`<div class="li" data-act="obEdit" data-id="${o.id}">
-    <div class="ic" style="background:var(--redsoft);color:#A9472E">${svg('doc',17)}</div>
+    <div class="ic" style="background:var(--redsoft);color:var(--out)">${svg('doc',17)}</div>
     <div><div class="nm">${esc(o.label)}</div><div class="sb"><span>التزام شهري</span></div></div>
-    <span class="amt money" style="color:#A9472E">${nf(o.amt)}</span></div>`;
+    <span class="amt money" style="color:var(--out)">${nf(o.amt)}</span></div>`;
   const lastMoves=moves().filter(m=>mKey(m.date)===mKey()).slice(0,8);
   const moveRow=m=>`<div class="li" data-act="moveEdit" data-id="${m.id}">
-    <div class="ic" style="background:${m.dir==='in'?'var(--greensoft)':(m.dir==='xfer'?'var(--bluesoft)':'var(--redsoft)')};color:${m.dir==='in'?'#2F6A59':(m.dir==='xfer'?'#3C6E8F':'#A9472E')}">${svg(m.dir==='in'?'arrowIn':(m.dir==='xfer'?'fwd':'arrowOut'),17)}</div>
+    <div class="ic" style="background:${m.dir==='in'?'var(--greensoft)':(m.dir==='xfer'?'var(--bluesoft)':'var(--redsoft)')};color:${m.dir==='in'?'var(--in)':(m.dir==='xfer'?'var(--info)':'var(--out)')}">${svg(m.dir==='in'?'arrowIn':(m.dir==='xfer'?'fwd':'arrowOut'),17)}</div>
     <div><div class="nm">${esc(m.name||(m.dir==='in'?'داخل':(m.dir==='xfer'?'تحويل':'خارج')))}</div>
-      <div class="sb"><span>${m.dir==='xfer'?esc(accName(m.acc))+' ← '+esc(accName(m.to)):esc(accName(m.acc))}</span>·<span class="num">${dLabel(m.date)}</span>${m.cat?`·<span>${esc(m.cat)}</span>`:''}</div></div>
-    <span class="amt money" style="color:${m.dir==='in'?'#2F6A59':(m.dir==='xfer'?'#3C6E8F':'#A9472E')}">${m.dir==='in'?'+':(m.dir==='xfer'?'':'−')}${nf(m.amt)}</span></div>`;
+      <div class="sb"><span>${esc((m.dir==='xfer'?accName(m.acc)+' ← '+accName(m.to):accName(m.acc))+' · '+dLabel(m.date)+(m.cat?' · '+m.cat:''))}</span></div></div>
+    <span class="amt money" style="color:${m.dir==='in'?'var(--in)':(m.dir==='xfer'?'var(--info)':'var(--out)')}">${m.dir==='in'?'+':(m.dir==='xfer'?'':'−')}${nf(m.amt)}</span></div>`;
 
   const html=`
-   <div class="pot" style="background:linear-gradient(160deg,#126653,#0C4E42)">
+   <div class="pot">
      <div class="ph"><span>فلوسي</span><span class="tag">${mLabel(mKey())}</span></div>
-     <div class="big" style="margin-top:6px"><span class="money">${nf(avail)}</span><span class="cur">ج.م</span></div>
-     <div class="pf" style="border-top:1px solid rgba(255,255,255,.16);padding-top:10px;margin-top:12px">
-       <span>المتاح في حساباتي <b>${nf(avSum)}</b></span></div>
+     <div class="big"><span class="money">${nf(avail)}</span><span class="cur">ج.م</span></div>
+     <div class="lbl">المتاح في حساباتي</div>
    </div>
 
    <div class="h2">فلوسي في كل حساب</div>
@@ -163,19 +163,20 @@ function sBalance(){
    </div>
    <button class="btn ghost" style="margin-top:8px" data-act="accAdd" data-group="avail">${svg('plus',15)} حساب متاح</button>
 
-   <div class="h2">أصول مش سايلة · مش محسوبة في فلوسي</div>
+   <div class="h2">أصول مش سايلة</div>
    <div class="card">
      <div class="li" data-act="goldOpen">
-       <div class="ic" style="background:var(--goldsoft);color:#8C6A2C">${svg('coin',17)}</div>
+       <div class="ic" style="background:var(--goldsoft);color:var(--gold)">${svg('coin',17)}</div>
        <div><div class="nm">الدهب ${gs.length?('· '+nf(goldGrams())+' جرام'):''}</div>
          <div class="sb"><span>${p?(pd?('بسعر جرام '+nf(p)+' · يوم '+dLabel(pd)):('بسعر جرام '+nf(p)+' · حدّثه')):'اكتب سعر الجرام'}</span></div></div>
-       <span class="amt money" style="color:#8C6A2C">${nf(gVal)}</span></div>
+       <span class="amt money" style="color:var(--gold)">${nf(gVal)}</span></div>
      ${as.map(accRow).join('')}
      <div class="row" style="border-top:1px solid var(--line);padding-top:11px">
        <span class="k" style="font-weight:700;color:var(--ink)">إجمالي الأصول</span>
-       <span class="v" style="font-size:16px;color:#8C6A2C">${money(asSum+gVal)}</span></div>
+       <span class="v" style="font-size:16px;color:var(--gold)">${money(asSum+gVal)}</span></div>
    </div>
-   <div class="muted" style="margin:7px 4px 0">الدهب وخزنة الكاش أصول مش فلوس سايلة · مش داخلين في «فلوسي» ولا في الفاضل اللي تحت.</div>
+   <div style="margin:12px 2px 0;text-align:right"><span class="badge">مش محسوبة في فلوسي</span>
+     <div class="muted" style="margin-top:2px">الدهب وخزنة الكاش أصول محتفظ بيها، مش فلوس سايلة، ومش داخلة في «فلوسي» ولا في الفاضل.</div></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button class="btn ghost" data-act="goldOpen">${svg('coin',15)} الدهب</button>
      <button class="btn ghost" data-act="accAdd" data-group="asset">${svg('plus',15)} أصل / خزنة</button>
@@ -194,14 +195,20 @@ function sBalance(){
    <button class="btn ghost" style="margin-top:8px" data-act="obAdd">${svg('plus',15)} التزام جديد</button>
 
    <div class="h2">لو غطيت الالتزامات وجالي اللي ليا بره</div>
-   <div class="card">
+   <div class="card eq">
      <div class="row"><span class="k">فلوسي المتاحة</span><span class="v">${money(avail)}</span></div>
-     <div class="row"><span class="k">+ اللي ليا بره</span><span class="v">${money(outSum)}</span></div>
-     <div class="row"><span class="k" style="font-weight:700;color:var(--ink)">= الكاش بعد ما الفلوس تيجي</span><span class="v">${money(after)}</span></div>
-     <div class="row"><span class="k">− الالتزامات</span><span class="v" style="color:#A9472E">${money(obSum)}</span></div>
-     <div class="row" style="border-top:1px solid var(--line);padding-top:11px">
-       <span class="k" style="font-weight:700;color:var(--ink)">= الفاضل</span>
-       <span class="v" style="font-size:16px;color:${rem>=0?'#0E5344':'#A9472E'}">${money(rem)}</span></div>
+   </div>
+   <div class="card eq" style="margin-top:10px">
+     <div class="row"><span class="k">+ اللي ليا بره</span><span class="v" style="color:var(--in)">${money(outSum)}</span></div>
+   </div>
+   <div class="card eq" style="margin-top:10px">
+     <div class="row"><span class="k">= الكاش بعد ما الفلوس تيجي</span><span class="v">${money(after)}</span></div>
+   </div>
+   <div class="card eq" style="margin-top:10px">
+     <div class="row"><span class="k">− الالتزامات الشهر ده</span><span class="v" style="color:var(--out)">${money(obSum)}</span></div>
+   </div>
+   <div class="eqres">
+     <span class="k">= الفاضل</span><span class="v money">${money(rem)}</span>
    </div>
 
    <button class="btn sec" style="margin-top:12px" data-act="goReport">${svg('chart',17)} القبض راح فين؟</button>
@@ -232,17 +239,18 @@ function openMove(m){
 }
 function sheetMove(){
   const m=MV, ac=availAccs().concat(assetAccs());
-  if(!ac.length){ return sheet(`<div style="font-size:15px;font-weight:700;margin-bottom:10px">سجّل</div>
+  if(!ac.length){ return sheet(`<h3>سجّل</h3>
     <div class="muted">محتاج حساب الأول عشان تسجل عليه.</div>
     <button class="btn" style="margin-top:14px" data-act="accAdd" data-group="avail">ضيف حساب</button>
-    <button class="btn ghost" style="margin-top:8px" data-act="closeSheet">قفل</button>`); }
-  sheet(`<div style="font-size:15px;font-weight:700;margin-bottom:10px">${m.id?'تعديل حركة':'سجّل حركة'}</div>
+    <button class="btn sec" style="margin-top:10px" data-act="closeSheet">قفل</button>`); }
+  sheet(`<h3>${m.id?'تعديل حركة':'سجّل حركة'}</h3>
     <div class="grid3">
       <div class="chip ${m.dir==='in'?'on':''}" data-act="mvDir" data-v="in" style="height:42px">داخل +</div>
       <div class="chip ${m.dir==='out'?'on':''}" data-act="mvDir" data-v="out" style="height:42px">خارج −</div>
       <div class="chip ${m.dir==='xfer'?'on':''}" data-act="mvDir" data-v="xfer" style="height:42px">تحويل</div></div>
     <label class="f">المبلغ</label>
     <input id="mvAmt" inputmode="decimal" value="${m.amt||''}" placeholder="0">
+    <div class="err" id="mvErr"></div>
     <label class="f">الاسم / البيان</label>
     <input id="mvName" value="${esc(m.name||'')}" placeholder="${m.dir==='in'?'مثلاً مرتب المصنع':'مثلاً أكل البيت'}">
     <div id="mvCatWrap" style="display:${m.dir==='out'?'block':'none'}">
@@ -257,7 +265,7 @@ function sheetMove(){
     <select id="mvTo">${ac.map(a=>`<option value="${a.id}" ${a.id===m.to?'selected':''}>${esc(a.name)} — ${nf(a.bal)}</option>`).join('')}</select>`:''}
     <button class="btn" style="margin-top:14px" data-act="mvSave">حفظ</button>
     ${m.id?`<button class="btn sec" style="margin-top:8px" data-act="mvDel">امسح الحركة</button>`:''}
-    <button class="btn ghost" style="margin-top:8px" data-act="closeSheet">قفل</button>`);
+    <button class="btn sec" style="margin-top:10px" data-act="closeSheet">قفل</button>`);
 }
 function mvRead(){
   if(!MV) return;
@@ -270,7 +278,7 @@ function mvRead(){
 function moveSave(){
   mvRead();
   const amt=num(MV.amt), date=MV.date||todayISO(), acc=MV.acc;
-  if(!amt) return toast('اكتب المبلغ');
+  if(!amt){ const e=$('#mvErr'); if(e){ e.textContent='اكتب المبلغ الأول'; e.style.display='block'; } return; }
   if(!acc) return toast('اختار الحساب');
   if(MV.dir==='xfer'&&(!MV.to||MV.to===acc)) return toast('اختار حساب تاني للتحويل');
   const old=D.move.find(x=>x.id===MV.id);
@@ -296,7 +304,7 @@ let AK='bank', AG='avail';
 function sheetAcc(a){
   const isNew=!a; a=a||{id:'',name:'',bal:0,kind:'bank',group:AG};
   AK=a.kind||'bank'; AG=a.group||'avail';
-  sheet(`<div style="font-size:15px;font-weight:700;margin-bottom:10px">${isNew?'حساب جديد':'تعديل الحساب'}</div>
+  sheet(`<h3>${isNew?'حساب جديد':'تعديل الحساب'}</h3>
     <label class="f" style="margin-top:0">اسم الحساب</label>
     <input id="acn" value="${esc(a.name)}" placeholder="مثلاً حسابي في البنك">
     <label class="f">الرصيد دلوقتي</label>
@@ -310,7 +318,7 @@ function sheetAcc(a){
     <div class="muted" style="margin-top:6px">«متاح» يعني فلوس تقدر تصرفها (بنك، فودافون كاش، كاش المحفظة). «أصل» يعني محتفظ بيه ومش بتصرفه (خزنة الكاش، دهب).</div>
     <button class="btn" style="margin-top:14px" data-act="accSave" data-id="${a.id}">حفظ</button>
     ${isNew?'':`<button class="btn sec" style="margin-top:8px" data-act="accDel" data-id="${a.id}">امسح الحساب</button>`}
-    <button class="btn ghost" style="margin-top:8px" data-act="closeSheet">قفل</button>`);
+    <button class="btn sec" style="margin-top:10px" data-act="closeSheet">قفل</button>`);
 }
 function accSave(id){
   const name=$('#acn').value.trim(), bal=num($('#acb').value);
@@ -328,14 +336,14 @@ function accDel(id){
 /* ---------- ليا بره ---------- */
 function sheetOut(o){
   const isNew=!o; o=o||{id:'',name:'',amt:0};
-  sheet(`<div style="font-size:15px;font-weight:700;margin-bottom:10px">${isNew?'فلوس ليا بره':'تعديل'}</div>
+  sheet(`<h3>${isNew?'فلوس ليا بره':'تعديل'}</h3>
     <label class="f" style="margin-top:0">الاسم</label>
     <input id="oun" value="${esc(o.name)}" placeholder="مثلاً فلوس ليا عند المصنع">
     <label class="f">المبلغ</label>
     <input id="oua" inputmode="decimal" value="${o.amt||0}" placeholder="0">
     <button class="btn" style="margin-top:14px" data-act="outSave" data-id="${o.id}">حفظ</button>
     ${isNew?'':`<button class="btn sec" style="margin-top:8px" data-act="outDel" data-id="${o.id}">امسح</button>`}
-    <button class="btn ghost" style="margin-top:8px" data-act="closeSheet">قفل</button>`);
+    <button class="btn sec" style="margin-top:10px" data-act="closeSheet">قفل</button>`);
 }
 function outSave(id){
   const name=$('#oun').value.trim(), amt=num($('#oua').value);
@@ -349,14 +357,14 @@ function outDel(id){ D.out=D.out.filter(v=>v.id!==id); (D.del=D.del||[]).push(id
 /* ---------- التزامات ---------- */
 function sheetObl(o){
   const isNew=!o; o=o||{id:'',label:'',amt:0};
-  sheet(`<div style="font-size:15px;font-weight:700;margin-bottom:10px">${isNew?'التزام شهري':'تعديل الالتزام'}</div>
+  sheet(`<h3>${isNew?'التزام شهري':'تعديل الالتزام'}</h3>
     <label class="f" style="margin-top:0">الاسم</label>
     <input id="obl" value="${esc(o.label)}" placeholder="مثلاً قسط الغسالة">
     <label class="f">المبلغ الشهري</label>
     <input id="oba" inputmode="decimal" value="${o.amt||0}" placeholder="0">
     <button class="btn" style="margin-top:14px" data-act="obSave" data-id="${o.id}">حفظ</button>
     ${isNew?'':`<button class="btn sec" style="margin-top:8px" data-act="obDel" data-id="${o.id}">امسح الالتزام</button>`}
-    <button class="btn ghost" style="margin-top:8px" data-act="closeSheet">قفل</button>`);
+    <button class="btn sec" style="margin-top:10px" data-act="closeSheet">قفل</button>`);
 }
 function obSave(id){
   const label=$('#obl').value.trim(), amt=num($('#oba').value);
@@ -373,28 +381,27 @@ function sGoldPage(){
   const p=num(D.settings.goldPrice21), gs=golds(), val=goldValue(), cost=goldCost();
   const row=g=>{const v=num(g.grams)*p*num(g.karat||24)/24, c=num(g.grams)*num(g.cost);
     return `<div class="li" data-act="goldEdit" data-id="${g.id}">
-      <div class="ic" style="background:var(--goldsoft);color:#8C6A2C">${svg('coin',17)}</div>
+      <div class="ic" style="background:var(--goldsoft);color:var(--gold)">${svg('coin',17)}</div>
       <div><div class="nm">${nf(g.grams)} جرام · عيار ${esc(g.karat||24)}</div>
-        <div class="sb"><span>اتكلف ${nf(c)}</span>·<span>قيمته ${nf(v)}</span>${c?`·<span style="color:${v-c>=0?'#2F6A59':'#A9472E'}">${v-c>=0?'+':'−'}${nf(Math.abs(v-c))}</span>`:''}</div></div>
-      <span class="amt money" style="color:#8C6A2C">${nf(v)}</span></div>`};
+        <div class="sb"><span>${c?('اتكلفت '+nf(c)+' · '):''}${v-c>=0?'مكسب ':'خسارة '}${nf(Math.abs(v-c))}</span></div></div>
+      <span class="amt money" style="color:var(--gold)">${nf(v)}</span></div>`};
   const html=`
-   <div class="card pad" style="background:#FCFAF4;border-color:#EFE0C4">
-     <div style="font-size:13px;font-weight:700;color:#7A5A1F">سعر جرام الدهب النهاردة (عيار 24)</div>
-     <div class="muted" style="margin-top:4px">انت اللي بتكتبه · البرنامج بيحسب بيه قيمة الدهب</div>
-     <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
-       <input id="gprice" inputmode="decimal" value="${p||''}" placeholder="مثلاً 6700" style="flex:1">
-       <button class="btn" style="width:96px;height:46px" data-act="goldPriceSave">حفظ</button></div>
-     ${p?`<div class="muted" style="margin-top:7px">آخر سعر اتسجل: ${nf(p)} ج.م للجرام · بسعر يوم ${dLabel(D.settings.goldPriceDate)}</div>`:''}
+   <div class="card pad" style="background:#FDF8EC">
+     <div style="font-size:15px;font-weight:700;color:#7A5A1F">سعر جرام الدهب النهاردة</div>
+     <div class="muted" style="margin-top:4px">عيار 24 · انت اللي بتكتبه، والبرنامج بيحسب بيه قيمة الدهب</div>
+     <input id="gprice" inputmode="decimal" value="${p||''}" placeholder="مثلاً 6700" style="margin-top:12px">
+     <button class="btn" style="margin-top:10px" data-act="goldPriceSave">حفظ سعر النهاردة</button>
+     ${p?`<div class="muted" style="margin-top:8px">آخر سعر اتسجل: ${nf(p)} ج.م للجرام · بسعر يوم ${dLabel(D.settings.goldPriceDate)}</div>`:''}
    </div>
    <div class="h2">الدهب اللي عندي</div>
    <div class="card">
      ${gs.length?gs.map(row).join(''):'<div class="empty">مفيش دهب مسجل.</div>'}
      <div class="row" style="border-top:1px solid var(--line);padding-top:11px">
        <span class="k" style="font-weight:700;color:var(--ink)">قيمته النهاردة</span>
-       <span class="v" style="font-size:16px;color:#8C6A2C">${money(val)}</span></div>
+       <span class="v" style="font-size:16px;color:var(--gold)">${money(val)}</span></div>
      <div class="row"><span class="k">اتكلفني</span><span class="v">${money(cost)}</span></div>
      <div class="row"><span class="k">${val-cost>=0?'مكسب':'خسارة'} بسعر النهاردة</span>
-       <span class="v" style="color:${val-cost>=0?'#0E5344':'#A9472E'}">${money(Math.abs(val-cost))}</span></div>
+       <span class="v" style="color:${val-cost>=0?'var(--green)':'var(--out)'}">${money(Math.abs(val-cost))}</span></div>
    </div>
    <button class="btn ghost" style="margin-top:8px" data-act="goldAdd">${svg('plus',15)} قطعة دهب</button>
    <div class="muted" style="text-align:center;padding:14px 4px 2px">تصميم eng.mostafa osman</div>`;
@@ -403,7 +410,7 @@ function sGoldPage(){
 function sheetGold(g){
   const isNew=!g; g=g||{id:'',grams:'',karat:GK,cost:''};
   GK=num(g.karat)||21;
-  sheet(`<div style="font-size:15px;font-weight:700;margin-bottom:10px">${isNew?'قطعة دهب':'تعديل القطعة'}</div>
+  sheet(`<h3>${isNew?'قطعة دهب':'تعديل القطعة'}</h3>
     <label class="f" style="margin-top:0">الوزن (جرام)</label>
     <input id="ggr" inputmode="decimal" value="${g.grams||''}" placeholder="مثلاً 48">
     <label class="f">العيار</label>
@@ -413,7 +420,7 @@ function sheetGold(g){
     <div class="muted" style="margin-top:6px">القيمة بتتحسب: الوزن × سعر الجرام النهاردة × العيار ÷ 24.</div>
     <button class="btn" style="margin-top:14px" data-act="goldSave" data-id="${g.id}">حفظ</button>
     ${isNew?'':`<button class="btn sec" style="margin-top:8px" data-act="goldDel" data-id="${g.id}">امسح القطعة</button>`}
-    <button class="btn ghost" style="margin-top:8px" data-act="closeSheet">قفل</button>`);
+    <button class="btn sec" style="margin-top:10px" data-act="closeSheet">قفل</button>`);
 }
 function goldSave(id){
   const grams=num($('#ggr').value), cost=num($('#gcost').value);
@@ -454,7 +461,7 @@ function sReport(){
   const html=`
    <div style="display:flex;align-items:center;justify-content:space-between;padding:2px 0 12px">
      <div class="ibtn" data-act="moPrev">${svg('back',18)}</div>
-     <div style="font-size:15px;font-weight:700">${mLabel(k)}</div>
+     <h3>${mLabel(k)}</h3>
      <div class="ibtn" data-act="moNext">${svg('fwd',18)}</div>
    </div>
    <div class="pot" style="background:linear-gradient(160deg,#126653,#0C4E42)">
@@ -467,8 +474,8 @@ function sReport(){
    <div class="h2">القبض</div>
    ${ins.length?ins.map(m=>{const o=!!ROPEN['in:'+m.id];return `<div class="card" style="margin-bottom:10px">
      <div class="row acc" data-act="rptT" data-id="in:${m.id}" style="padding:12px;cursor:pointer">
-       <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="pm">${o?'−':'+'}</span>${esc(m.name||'داخل')}</span>
-       <span class="v money" style="color:#2F6A59;font-weight:700">+${nf(m.amt)}</span></div>
+       <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="chev ${o?'open':''}">${svg('chev',16)}</span>${esc(m.name||'داخل')}</span>
+       <span class="v money" style="color:var(--in);font-weight:700">+${nf(m.amt)}</span></div>
      ${o?`<div class="li"><div style="flex:1"><div class="nm" style="font-weight:500">${esc(accName(m.acc))}</div>
         <div class="sb"><span class="num">${dLabel(m.date)}</span></div></div></div>`:''}
    </div>`}).join(''):'<div class="card"><div class="empty">مفيش قبض مسجل الشهر ده.</div></div>'}
@@ -476,32 +483,32 @@ function sReport(){
    <div class="h2">اتصرف في إيه</div>
    ${cats.length?cats.map(c=>{const o=!!ROPEN['c:'+c.c];return `<div class="card" style="margin-bottom:10px">
        <div class="row acc" data-act="rptT" data-id="c:${esc(c.c)}" style="padding:12px;cursor:pointer">
-         <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="pm">${o?'−':'+'}</span>${esc(c.c)}</span>
+         <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="chev ${o?'open':''}">${svg('chev',16)}</span>${esc(c.c)}</span>
          <span class="v money" style="font-weight:700">${nf(c.total)}</span></div>
        ${o?c.items.map(m=>`<div class="li"><div style="flex:1"><div class="nm" style="font-weight:500">${esc(m.name||'خارج')}</div>
          <div class="sb"><span>${esc(accName(m.acc))}</span>·<span class="num">${dLabel(m.date)}</span></div></div>
-         <span class="amt money" style="color:#A9472E">${nf(m.amt)}</span></div>`).join(''):''}
+         <span class="amt money" style="color:var(--out)">${nf(m.amt)}</span></div>`).join(''):''}
      </div>`}).join(''):'<div class="card"><div class="empty">مفيش مصاريف مسجلة الشهر ده.</div></div>'}
    ${xf.length?(()=>{const o=!!ROPEN['x'];return `<div class="h2">تحويلات · مش مصاريف</div>
    <div class="card">
      <div class="row acc" data-act="rptT" data-id="x" style="padding:12px;cursor:pointer">
-       <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="pm">${o?'−':'+'}</span>تحويلات لأصول (خزنة/دهب)</span>
-       <span class="v money" style="color:#3C6E8F;font-weight:700">${nf(sum(xf,m=>m.amt))}</span></div>
-     ${o?xf.map(m=>`<div class="li"><div class="ic" style="background:var(--bluesoft);color:#3C6E8F">${svg('fwd',17)}</div>
+       <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="chev ${o?'open':''}">${svg('chev',16)}</span>تحويلات لأصول (خزنة/دهب)</span>
+       <span class="v money" style="color:var(--info);font-weight:700">${nf(sum(xf,m=>m.amt))}</span></div>
+     ${o?xf.map(m=>`<div class="li"><div class="ic" style="background:var(--bluesoft);color:var(--info)">${svg('fwd',17)}</div>
      <div><div class="nm">${esc(m.name||'تحويل')}</div><div class="sb"><span>${esc(accName(m.acc))} ← ${esc(accName(m.to))}</span>·<span class="num">${dLabel(m.date)}</span></div></div>
-     <span class="amt money" style="color:#3C6E8F">${nf(m.amt)}</span></div>`).join(''):''}
+     <span class="amt money" style="color:var(--info)">${nf(m.amt)}</span></div>`).join(''):''}
    </div>`})():''}
    <div class="card">
      <div class="row"><span class="k" style="font-weight:700;color:var(--ink)">الإجمالي اللي اتصرف</span>
-       <span class="v" style="font-size:15px;color:#A9472E">${money(outSum)}</span></div>
+       <span class="v" style="font-size:15px;color:var(--out)">${money(outSum)}</span></div>
      ${hawas?(()=>{const o=!!ROPEN['xh'];return `<div class="row acc" data-act="rptT" data-id="xh" style="cursor:pointer">
-       <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="pm">${o?'−':'+'}</span>التحويش</span>
-       <span class="v" style="font-size:15px;color:#3C6E8F;font-weight:700">${money(hawas)}</span></div>
+       <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="chev ${o?'open':''}">${svg('chev',16)}</span>التحويش</span>
+       <span class="v" style="font-size:15px;color:var(--info);font-weight:700">${money(hawas)}</span></div>
        ${o?xf.map(m=>`<div class="li"><div style="flex:1"><div class="nm" style="font-weight:500">${esc(m.name||'تحويل')}</div>
          <div class="sb"><span>${esc(accName(m.acc))} ← ${esc(accName(m.to))}</span>·<span class="num">${dLabel(m.date)}</span></div></div>
-         <span class="amt money" style="color:#3C6E8F">${nf(m.amt)}</span></div>`).join(''):''}`})():''}
+         <span class="amt money" style="color:var(--info)">${nf(m.amt)}</span></div>`).join(''):''}`})():''}
      <div class="row"><span class="k" style="font-weight:700;color:var(--ink)">الفاضل (القبض − اتصرف − التحويش)</span>
-       <span class="v" style="font-size:16px;color:${leftAfter>=0?'#0E5344':'#A9472E'}">${money(leftAfter)}</span></div>
+       <span class="v" style="font-size:16px;color:${leftAfter>=0?'var(--green)':'var(--out)'}">${money(leftAfter)}</span></div>
    </div>
 
    <div class="h2">المطابقة مع اللي في إيدك</div>
@@ -515,7 +522,7 @@ function sReport(){
    </div>
    <div class="muted" style="margin:7px 4px 0">الحركات اللي بتسجلها هي اللي بتحرك الأرقام دي. لو رصيد حساب اتغير من غير حركة، الفرق بيظهر هنا.</div>
    <div class="muted" style="text-align:center;padding:14px 4px 2px">تصميم eng.mostafa osman</div>`;
-  return {title:'القبض راح فين؟',sub:mLabel(k),tab:'report',back:true,html};
+  return {title:'القبض راح فين؟',sub:'',tab:'report',back:true,html};
 }
 function shiftMonth(d){
   const p=RMO.split('-'); const dt=new Date(+p[0],(+p[1])-1+d,1);
@@ -585,7 +592,7 @@ function sImport(){
   if(IMPDONE){
     return {title:'تم',sub:'',tab:'home',html:
       '<div class="card pad" style="text-align:center;padding:30px 18px;margin-top:10px">'+
-      '<div style="width:54px;height:54px;border-radius:50%;background:var(--greensoft);color:#2F6A59;display:flex;align-items:center;justify-content:center;margin:0 auto 12px">'+svg('check',28)+'</div>'+
+      '<div style="width:54px;height:54px;border-radius:50%;background:var(--greensoft);color:var(--in);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">'+svg('check',28)+'</div>'+
       '<div style="font-size:17px;font-weight:800">تم</div>'+
       '<div class="muted" style="margin-top:6px">الأرقام اتسجلت. بنرجعك على «رصيدي»…</div></div>'};
   }
@@ -593,7 +600,7 @@ function sImport(){
   if(!p){
     return {title:'لينك الأرقام',sub:'',tab:'home',html:
       '<div class="card pad" style="text-align:center;padding:28px 18px;margin-top:10px">'+
-      '<div style="width:52px;height:52px;border-radius:50%;background:var(--redsoft);color:#A9472E;display:flex;align-items:center;justify-content:center;margin:0 auto 12px">'+svg('x',24)+'</div>'+
+      '<div style="width:52px;height:52px;border-radius:50%;background:var(--redsoft);color:var(--out);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">'+svg('x',24)+'</div>'+
       '<div style="font-size:16px;font-weight:800">اللينك مش سليم</div>'+
       '<div class="muted" style="margin-top:8px">مفيش أي حاجة اتغيرت في البرنامج. لو اللينك اتقطع وانت بتنقله، خليه يتبعت تاني كامل.</div>'+
       '<button class="btn sec" style="margin-top:16px" data-act="goHome">رجوع لرصيدي</button></div>'};
@@ -608,19 +615,19 @@ function sImport(){
     '<div style="font-size:13px;font-weight:700;color:var(--green);display:flex;gap:6px;align-items:center">'+svg('check',15)+'أرقام جاية من لينك</div>'+
     '<div class="muted" style="margin-top:6px">دي الأرقام اللي هتتسجل. مفيش حاجة بتتغير غير لما تضغط «تمام، ضيفهم».</div></div>';
   html+=sec('فلوسي · حسابات متاحة',plan.acc.filter(a=>a.group!=='asset').map(a=>
-    impLine(esc(a.name),money(a.bal),a.target?(a.same?'الرقم نفسه عندك، مش هيتغير':'هيتحدّث من '+nf(a.target.bal)+' لـ '+nf(a.bal)):'حساب جديد هيتضاف',a.target&&a.same?'#8A968F':'#0E5344')));
+    impLine(esc(a.name),money(a.bal),a.target?(a.same?'الرقم نفسه عندك، مش هيتغير':'هيتحدّث من '+nf(a.target.bal)+' لـ '+nf(a.bal)):'حساب جديد هيتضاف',a.target&&a.same?'#8A968F':'var(--green)')));
   html+=sec('أصول مش سايلة',plan.acc.filter(a=>a.group==='asset').map(a=>
-    impLine(esc(a.name),money(a.bal),a.target?(a.same?'الرقم نفسه عندك، مش هيتغير':'هيتحدّث من '+nf(a.target.bal)+' لـ '+nf(a.bal)):'هيتضاف كأصل',a.target&&a.same?'#8A968F':'#8C6A2C')));
+    impLine(esc(a.name),money(a.bal),a.target?(a.same?'الرقم نفسه عندك، مش هيتغير':'هيتحدّث من '+nf(a.target.bal)+' لـ '+nf(a.bal)):'هيتضاف كأصل',a.target&&a.same?'#8A968F':'var(--gold)')));
   if(plan.gold){
     const g=plan.gold;
     html+=sec('الدهب',[impLine(nf(g.grams)+' جرام · عيار '+g.karat,money(g.grams*(plan.price||0)*g.karat/24),
       (g.target?(g.same?'نفس اللي عندك':'هيتحدّث'):'هيتضاف')+' · اتكلف جرام '+nf(g.cost)+(plan.price?(' · قيمته بسعر النهاردة '+nf(plan.price)+' للجرام (24)'):''),
-      g.target&&g.same?'#8A968F':'#8C6A2C')]);
+      g.target&&g.same?'#8A968F':'var(--gold)')]);
   }
   html+=sec('ليا بره',plan.out.map(o=>
-    impLine(esc(o.name),money(o.amt),o.target?(o.same?'نفس اللي عندك':'هيتحدّث من '+nf(o.target.amt)+' لـ '+nf(o.amt)):'هيتضاف للي ليا بره',o.target&&o.same?'#8A968F':'#8C6A2C')));
+    impLine(esc(o.name),money(o.amt),o.target?(o.same?'نفس اللي عندك':'هيتحدّث من '+nf(o.target.amt)+' لـ '+nf(o.amt)):'هيتضاف للي ليا بره',o.target&&o.same?'#8A968F':'var(--gold)')));
   html+=sec('التزامات شهرية',plan.obl.map(o=>
-    impLine(esc(o.label),money(o.amt),o.target?(o.same?'نفس اللي عندك':'هيتحدّث من '+nf(o.target.amt)+' لـ '+nf(o.amt)):'هيتضاف كالتزام شهري',o.target&&o.same?'#8A968F':'#A9472E')));
+    impLine(esc(o.label),money(o.amt),o.target?(o.same?'نفس اللي عندك':'هيتحدّث من '+nf(o.target.amt)+' لـ '+nf(o.amt)):'هيتضاف كالتزام شهري',o.target&&o.same?'#8A968F':'var(--out)')));
   html+='<div class="muted" style="text-align:center;padding:12px 4px 0">'+
     ((adds||ups)?('هيتضاف '+adds+' · هيتحدّث '+ups):'كله عندك بنفس الأرقام، مفيش حاجة هتتغير')+'</div>'+
     '<button class="btn" style="margin-top:10px" data-act="impOk">تمام، ضيفهم</button>'+
@@ -703,11 +710,11 @@ document.addEventListener('click',e=>{
   if(a==='rptT'){ ROPEN[id]=!ROPEN[id]; render(); return; }
   if(a==='moNext') return shiftMonth(1);
   if(a==='keyShow'){
-    sheet(`<div style="font-size:15px;font-weight:700;margin-bottom:10px">مفتاح البرنامج</div>
+    sheet(`<h3>مفتاح البرنامج</h3>
       <div class="muted">ده المفتاح اللي بتربط بيه البرنامج على أكتر من موبايل. احتفظ بيه.</div>
       <input value="${esc(D.code)}" readonly style="margin-top:10px;direction:ltr;text-align:left;font-size:12px">
       <button class="btn" style="margin-top:12px" data-act="keyCopy">انسخ المفتاح</button>
-      <button class="btn ghost" style="margin-top:8px" data-act="closeSheet">قفل</button>`); return;
+      <button class="btn sec" style="margin-top:10px" data-act="closeSheet">قفل</button>`); return;
   }
   if(a==='keyCopy'){ try{navigator.clipboard.writeText(D.code); toast('اتنسخ')}catch(err){ toast('انسخه بإيدك') } return; }
 });
