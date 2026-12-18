@@ -238,7 +238,7 @@ function sheetMove(){
     <input id="mvName" value="${esc(m.name||'')}" placeholder="${m.dir==='in'?'مثلاً مرتب المصنع':'مثلاً أكل البيت'}">
     <div id="mvCatWrap" style="display:${m.dir==='out'?'block':'none'}">
       <label class="f">التصنيف</label>
-      <div class="grid3">${CATS.map(c=>`<div class="chip ${m.cat===c?'on':''}" data-act="mvCat" data-v="${c}" style="height:38px;font-size:11.5px">${c}</div>`).join('')}</div>
+      <div style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none">${CATS.map(c=>`<div class="chip ${m.cat===c?'on':''}" data-act="mvCat" data-v="${c}" style="height:34px;font-size:12px;flex:0 0 auto;padding:0 14px">${c}</div>`).join('')}</div>
     </div>
     <label class="f">التاريخ</label>
     <input id="mvDate" type="date" value="${m.date||todayISO()}">
