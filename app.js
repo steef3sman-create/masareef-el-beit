@@ -28,7 +28,7 @@ const mKey=(iso)=>(iso||todayISO()).slice(0,7);
 const AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function mLabel(k){const p=String(k).split('-');return AR[(+p[1])-1]+' '+p[0]}
 function dLabel(iso){if(!iso)return '';const p=String(iso).split('-');return (+p[2])+' '+AR[(+p[1])-1]+' '+p[0]}
-const nf=n=>Math.round(num(n)).toLocaleString('en-US');
+const nf=n=>{const x=num(n),r=Math.round(x*100)/100;return (Math.abs(r-Math.round(r))<0.005)?Math.round(r).toLocaleString('en-US'):r.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})};
 const money=(n,cur='ج.م')=>'<span class="money">'+nf(n)+'</span> <span style="font-size:.72em;color:var(--muted)">'+cur+'</span>';
 const uid=()=>Math.random().toString(36).slice(2,10);
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
