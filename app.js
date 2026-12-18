@@ -84,6 +84,12 @@ function parseHash(){
   const h=(location.hash||'#/home').replace(/^#\/?/,'');
   const qi=h.indexOf('?'); const path=qi<0?h:h.slice(0,qi); const q=qi<0?'':h.slice(qi+1);
   const p=path.split('/'); ROUTE={name:p[0]||'home',param:p[1]||null,q:q};
+  if(ROUTE.name!=='import'){
+    /* اللينك ممكن ييجي في الكويري أو في داتا محفوظة من import.html لو الهاش اتلغى */
+    const m=String(location.search||'').match(/[?&]import=([^&]+)/);
+    if(m){ ROUTE={name:'import',param:null,q:'d='+m[1]}; return; }
+    try{ const pend=localStorage.getItem('beit.pending'); if(pend){ ROUTE={name:'import',param:null,q:'d='+pend}; } }catch(e){}
+  }
 }
 function go(r){ location.hash='#/'+r }
 function render(){
@@ -605,13 +611,14 @@ function impApply(){
   }
   if(plan.price){ D.settings.goldPrice21=plan.price; D.settings.goldPriceDate=todayISO(); }
   save(); IMPDONE=true; render();
+  try{localStorage.removeItem('beit.pending')}catch(e){}
   setTimeout(()=>{ IMPDONE=false; IMP=null; go('home'); },1600);
 }
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]'); if(!el) return;
   const a=el.dataset.act;
   if(a==='impOk'){ impApply(); return; }
-  if(a==='impCancel'){ IMP=null; IMPDONE=false; go('home'); return; }
+  if(a==='impCancel'){ IMP=null; IMPDONE=false; try{localStorage.removeItem('beit.pending')}catch(e){} go('home'); return; }
   if(a==='goHome'){ go('home'); return; }
 });
 
