@@ -217,7 +217,7 @@ function sBalance(){
 }
 
 /* ---------- سجّل (حركة داخل/خارج) ---------- */
-const CATS=['أكل','العربية (بنزين وصيانة وفيزتين)','مواصلات','فواتير','بيت','صحة','أقساط','تحويل','أخرى'];
+const CATS=['أكل','العربية (بنزين وصيانة وفيزتين)','مواصلات','فواتير','بيت','صحة','أقساط','سلفة','أخرى'];
 let MV=null;
 function applyEffect(m,sign){
   const a=accs().find(x=>x.id===m.acc);
@@ -734,6 +734,14 @@ async function maybeSeed(){
       if(m.dir==='xfer') rec.to=accId(m.to);
       if(rec.acc&&(m.dir!=='xfer'||rec.to)) D.move.push(rec);
     });
+    if(D.settings.catVer!=='r3'){
+      const m14=(D.move||[]).find(m=>m.id==='seed-m14'), m15=(D.move||[]).find(m=>m.id==='seed-m15');
+      if(m15){ D.move=D.move.filter(m=>m.id!=='seed-m15'); if(m14) m14.amt=num(m14.amt)+num(m15.amt); }
+      else if(m14&&Math.abs(num(m14.amt)-2500)<0.001) m14.amt=2502.5;
+      const m04=(D.move||[]).find(m=>m.id==='seed-m04'); if(m04){ m04.cat='سلفة'; m04.name='سلفة للمصنع'; }
+      (D.move||[]).forEach(m=>{ if(m.cat==='تحويل'&&m.id&&m.id.indexOf('seed-')===0) m.cat='سلفة'; });
+      D.settings.catVer='r3';
+    }
     if(D.settings.catVer!=='r2'){
       const car=['seed-m03','seed-m05','seed-m08','seed-m09'];
       (D.move||[]).forEach(m=>{ if(car.indexOf(m.id)>=0) m.cat='العربية (بنزين وصيانة وفيزتين)'; });
