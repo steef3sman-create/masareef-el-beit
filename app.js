@@ -749,15 +749,79 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&typeof s
 
 load();
 render();
+/* ترقيات البيانات: بترتيب، وكل واحدة بتمشي مرة واحدة بس */
+function migrate(){
+  if(!D||!D.settings) return;
+  /* الترقيات بترتيب، وبتمشي مرة واحدة بس. النسخة القديمة كانت بتعيد تشغيلها كل فتحة،
+     وده اللي كان بيخصم الـ5 من البنك كل مرة وبيعيد دمج عمولة القسط. */
+  const VRS={r2:2,r3:3,r4:4,r5:5,r6:6};
+  const cv=VRS[D.settings.catVer]||0;
+  if(cv<2){
+    const car=['seed-m03','seed-m05','seed-m08','seed-m09'];
+    (D.move||[]).forEach(m=>{ if(car.indexOf(m.id)>=0) m.cat='العربية (بنزين وصيانة وفيزتين)'; });
+  }
+  if(cv<3){
+    const m14=(D.move||[]).find(m=>m.id==='seed-m14'), m15=(D.move||[]).find(m=>m.id==='seed-m15');
+    if(m15){ D.move=D.move.filter(m=>m.id!=='seed-m15'); if(m14) m14.amt=num(m14.amt)+num(m15.amt); }
+    else if(m14&&Math.abs(num(m14.amt)-2500)<0.001) m14.amt=2502.5;
+    const m04=(D.move||[]).find(m=>m.id==='seed-m04'); if(m04){ m04.cat='سلفة'; m04.name='سلفة للمصنع'; }
+    (D.move||[]).forEach(m=>{ if(m.cat==='تحويل'&&m.id&&m.id.indexOf('seed-')===0) m.cat='سلفة'; });
+  }
+  if(cv<4){
+    (D.gold||[]).forEach(g=>{
+      if(!num(g.paid)){
+        if(Math.abs(num(g.grams)-48)<0.001 && Math.abs(num(g.cost)-6739)<0.01) g.paid=323492.4;
+        else g.paid=Math.round(num(g.grams)*num(g.cost)*100)/100;
+      }
+    });
+  }
+  if(cv<5){
+    const bank=(D.acc||[]).find(a=>impNorm(a.name)==='البنك')||(D.acc||[]).find(a=>a.group!=='asset');
+    if(bank){
+      const inId='pass-mohamed-in-1', outId='pass-mohamed-out-1', dd='2026-12-18';
+      if(!(D.move||[]).some(m=>m.id===inId)) D.move.push({id:inId,dir:'xfer',amt:5000,name:'تحويل محمد (داخل)',cat:'',date:dd,acc:'',to:bank.id,pass:true,extFrom:'محمد (حسابه)'});
+      if(!(D.move||[]).some(m=>m.id===outId)){
+        D.move.push({id:outId,dir:'xfer',amt:5005,name:'تحويل محمد (خارج + عمولة 5)',cat:'',date:dd,acc:bank.id,to:'',pass:true,extTo:'محمد (حسابه التاني)'});
+        bank.bal=Math.round((num(bank.bal)-5)*100)/100;
+      }
+    }
+  }
+  if(cv<6){
+    /* r6: تصليح الأجهزة اللي الترقية القديمة اتكررت عليها */
+    const isDec=m=>String(m.date||'').slice(0,7)==='2026-12';
+    const aqs=(D.move||[]).filter(m=>isDec(m)&&m.dir==='out'&&m.cat==='أقساط');
+    const aqT=sum(aqs,m=>m.amt);
+    const fees=(D.move||[]).filter(m=>isDec(m)&&m.dir==='out'&&Math.abs(num(m.amt)-2.5)<0.005);
+    if(aqs.length===1&&aqT>=2495&&aqT<=2510&&fees.length<=2){
+      aqs[0].amt=2502.5;
+      const del={}; fees.forEach(m=>{ if(m.id!==aqs[0].id) del[m.id]=1; });
+      if(Object.keys(del).length) D.move=D.move.filter(m=>!del[m.id]);
+    }
+    /* لو الـ5 اتخصمت من البنك أكتر من مرة، نرجّعها لمرة واحدة */
+    const avId=id=>{const a=(D.acc||[]).find(x=>x.id===id);return !!(a&&a.group!=='asset')};
+    let net=0;
+    (D.move||[]).forEach(m=>{const a=m.acc,t=m.dir==='xfer'?m.to:null;
+      if(m.dir==='in') net+=avId(a)?num(m.amt):0;
+      else if(m.dir==='out') net-=avId(a)?num(m.amt):0;
+      else net+=(avId(a)?-num(m.amt):0)+(avId(t)?num(m.amt):0);});
+    const drift=Math.round((availNow()-net)*100)/100;
+    const bank=(D.acc||[]).find(a=>impNorm(a.name)==='البنك')||(D.acc||[]).find(a=>a.group!=='asset');
+    if(bank&&drift<0&&Math.abs(drift)<=60&&Math.abs(drift/5-Math.round(drift/5))<0.001){
+      bank.bal=Math.round((num(bank.bal)-drift)*100)/100;
+    }
+  }
+  D.settings.catVer='r6';
+}
+
 /* الأرقام اللي المستخدم بعتها بتتحط لوحدها أول ما يفتح والبرنامج فاضي */
 async function maybeSeed(){
+  let imported=false;
   try{
     if(!D||!D.settings) return;
     const r=await fetch('seed.json?t='+Date.now(),{cache:'no-store'});
-    if(!r.ok) return;
+    if(r.ok){
     const s=await r.json();
-    if(!s||!s.id||!s.data) return;
-    if(D.settings.seedApplied===s.id) return;
+    if(s&&s.id&&s.data&&D.settings.seedApplied!==s.id){
     const d=s.data;
     const idOf=n=>'imp-acc-'+impHash(n);
     (d.acc||[]).forEach(a=>{const id=idOf(a.name);
@@ -775,42 +839,16 @@ async function maybeSeed(){
       if(m.dir==='xfer') rec.to=accId(m.to);
       if(rec.acc&&(m.dir!=='xfer'||rec.to)) D.move.push(rec);
     });
-    if(D.settings.catVer!=='r5'){
-      const bank=(D.acc||[]).find(a=>impNorm(a.name)==='البنك')||(D.acc||[]).find(a=>a.group!=='asset');
-      if(bank){
-        const inId='pass-mohamed-in-1', outId='pass-mohamed-out-1', dd='2026-12-18';
-        if(!(D.move||[]).some(m=>m.id===inId)) D.move.push({id:inId,dir:'xfer',amt:5000,name:'تحويل محمد (داخل)',cat:'',date:dd,acc:'',to:bank.id,pass:true,extFrom:'محمد (حسابه)'});
-        if(!(D.move||[]).some(m=>m.id===outId)) D.move.push({id:outId,dir:'xfer',amt:5005,name:'تحويل محمد (خارج + عمولة 5)',cat:'',date:dd,acc:bank.id,to:'',pass:true,extTo:'محمد (حسابه التاني)'});
-        bank.bal=Math.round((num(bank.bal)-5)*100)/100;
-      }
-      D.settings.catVer='r5';
-    }
-    if(D.settings.catVer!=='r4'){
-      (D.gold||[]).forEach(g=>{
-        if(!num(g.paid)){
-          if(Math.abs(num(g.grams)-48)<0.001 && Math.abs(num(g.cost)-6739)<0.01) g.paid=323492.4;
-          else g.paid=Math.round(num(g.grams)*num(g.cost)*100)/100;
-        }
-      });
-      D.settings.catVer='r4';
-    }
-    if(D.settings.catVer!=='r3'){
-      const m14=(D.move||[]).find(m=>m.id==='seed-m14'), m15=(D.move||[]).find(m=>m.id==='seed-m15');
-      if(m15){ D.move=D.move.filter(m=>m.id!=='seed-m15'); if(m14) m14.amt=num(m14.amt)+num(m15.amt); }
-      else if(m14&&Math.abs(num(m14.amt)-2500)<0.001) m14.amt=2502.5;
-      const m04=(D.move||[]).find(m=>m.id==='seed-m04'); if(m04){ m04.cat='سلفة'; m04.name='سلفة للمصنع'; }
-      (D.move||[]).forEach(m=>{ if(m.cat==='تحويل'&&m.id&&m.id.indexOf('seed-')===0) m.cat='سلفة'; });
-      D.settings.catVer='r3';
-    }
-    if(D.settings.catVer!=='r2'){
-      const car=['seed-m03','seed-m05','seed-m08','seed-m09'];
-      (D.move||[]).forEach(m=>{ if(car.indexOf(m.id)>=0) m.cat='العربية (بنزين وصيانة وفيزتين)'; });
-      D.settings.catVer='r2';
-    }
+
     if(d.price&&!num(D.settings.goldPrice21)){ D.settings.goldPrice21=num(d.price); D.settings.goldPriceDate=todayISO(); }
     D.settings.seedApplied=s.id;
-    save(); render(); toast('الأرقام اتسجلت');
-  }catch(e){}
+    imported=true;
+    }
+    }
+    }catch(e){}
+    migrate();
+    save(); render();
+    if(imported) toast('الأرقام اتسجلت');
 }
 maybeSeed();
 if(RESET&&typeof pull==='function'){
