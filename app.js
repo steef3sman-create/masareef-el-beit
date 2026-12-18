@@ -74,6 +74,12 @@ function goldCost(){return golds().reduce((s,g)=>s+(num(g.paid)||num(g.grams)*nu
 function goldGrams(){return golds().reduce((s,g)=>s+num(g.grams),0)}
 function sum(a,f){return a.reduce((s,x)=>s+num(f?f(x):x),0)}
 function accName(id){const a=accs().find(x=>x.id===id);return a?a.name:'—'}
+function mvParty(m){
+  if(!m) return '';
+  if(m.dir!=='xfer') return m.extFrom||accName(m.acc);
+  const a=m.extFrom||accName(m.acc), b=m.extTo||accName(m.to);
+  return a+' ← '+b;
+}
 function availNow(){return sum(availAccs(),a=>a.bal)}
 function assetsNow(){return sum(assetAccs(),a=>a.bal)+goldValue()}
 function outNow(){return sum(outs(),o=>o.amt)}
@@ -144,7 +150,7 @@ function sBalance(){
   const moveRow=m=>`<div class="li" data-act="moveEdit" data-id="${m.id}">
     <div class="ic" style="background:${m.dir==='in'?'var(--greensoft)':(m.dir==='xfer'?'var(--bluesoft)':'var(--redsoft)')};color:${m.dir==='in'?'var(--in)':(m.dir==='xfer'?'var(--info)':'var(--out)')}">${svg(m.dir==='in'?'arrowIn':(m.dir==='xfer'?'fwd':'arrowOut'),17)}</div>
     <div><div class="nm">${esc(m.name||(m.dir==='in'?'داخل':(m.dir==='xfer'?'تحويل':'خارج')))}</div>
-      <div class="sb"><span>${esc((m.dir==='xfer'?accName(m.acc)+' ← '+accName(m.to):accName(m.acc))+' · '+dLabel(m.date)+(m.cat?' · '+m.cat:''))}</span></div></div>
+      <div class="sb"><span>${esc(mvParty(m))}</span><span class="dt">${dLabel(m.date)}</span>${m.cat?`<span class="dt">${esc(m.cat)}</span>`:''}</div></div>
     <span class="amt money" style="color:${m.dir==='in'?'var(--in)':(m.dir==='xfer'?'var(--info)':'var(--out)')}">${m.dir==='in'?'+':(m.dir==='xfer'?'':'−')}${nf(m.amt)}</span></div>`;
 
   const html=`
@@ -446,7 +452,7 @@ let RMO=mKey(), ROPEN={};
 function sReport(){
   const k=RMO, all=live(D.move);
   const ms=all.filter(m=>mKey(m.date)===k);
-  const ins=ms.filter(m=>m.dir==='in'), exps=ms.filter(m=>m.dir==='out'), xf=ms.filter(m=>m.dir==='xfer');
+  const ins=ms.filter(m=>m.dir==='in'), exps=ms.filter(m=>m.dir==='out'), xfAll=ms.filter(m=>m.dir==='xfer'), xf=xfAll.filter(m=>!m.pass), xfPass=xfAll.filter(m=>m.pass);
   const inSum=sum(ins,m=>m.amt), outSum=sum(exps,m=>m.amt), left=inSum-outSum;
   const cats=[];
   exps.forEach(m=>{const c=m.cat||'أخرى';let x=cats.find(y=>y.c===c);if(!x){x={c:c,items:[],total:0};cats.push(x)}x.items.push(m);x.total+=num(m.amt)});
@@ -463,9 +469,10 @@ function sReport(){
   const netBefore=sum(all.filter(m=>String(m.date||'')<start),availDelta);
   const openingTotal=availNow()-netAll;
   const xfAvail=sum(xf,availDelta);
+  const passNet=sum(xfPass,availDelta);
   const hawas=xfAvail<0?Math.abs(xfAvail):0;
-  const leftAfter=left-hawas;
-  const openMonth=openingTotal+netBefore, closeMonth=openMonth+inSum-outSum+xfAvail;
+  const leftAfter=left-hawas+passNet;
+  const openMonth=openingTotal+netBefore, closeMonth=openMonth+inSum-outSum+xfAvail+passNet;
   const line=(n,v,cls)=>`<div class="row"><span class="k">${n}</span><span class="v ${cls||''}">${money(v)}</span></div>`;
   const html=`
    <div style="display:flex;align-items:center;justify-content:space-between;padding:2px 0 12px">
@@ -507,6 +514,15 @@ function sReport(){
      <div><div class="nm">${esc(m.name||'تحويل')}</div><div class="sb"><span>${esc(accName(m.acc))} ← ${esc(accName(m.to))}</span>·<span class="dt">${dLabel(m.date)}</span></div></div>
      <span class="amt money" style="color:var(--info)">${nf(m.amt)}</span></div>`).join(''):''}
    </div>`})():''}
+   ${xfPass.length?`<div class="h2">جاي ورايح · مش دخل ولا مصروف</div>
+   <div class="card">
+     ${xfPass.map(m=>`<div class="li"><div class="ic" style="background:var(--bluesoft);color:var(--info)">${svg('fwd',17)}</div>
+       <div><div class="nm">${esc(m.name||'تحويل')}</div><div class="sb"><span>${esc(mvParty(m))}</span><span class="dt">· ${dLabel(m.date)}</span></div></div>
+       <span class="amt money" style="color:var(--info)">${nf(m.amt)}</span></div>`).join('')}
+     <div class="row" style="border-top:1px solid var(--line);padding-top:11px">
+       <span class="k" style="font-weight:700;color:var(--ink)">الصافي على رصيدك</span>
+       <span class="v" style="font-size:15px;color:${passNet>=0?'var(--green)':'var(--out)'};font-weight:700">${money(passNet)}</span></div>
+   </div>`:''}
    <div class="card">
      <div class="row"><span class="k" style="font-weight:700;color:var(--ink)">الإجمالي اللي اتصرف</span>
        <span class="v" style="font-size:15px;color:var(--out)">${money(outSum)}</span></div>
@@ -526,6 +542,7 @@ function sReport(){
      ${line('+ القبض',inSum)}
      ${line('− اللي اتصرف',outSum)}
      ${xfAvail?line((xfAvail<0?'−':'+')+' تحويلات '+(xfAvail<0?'لأصول (خزنة/دهب)':'من أصول'),Math.abs(xfAvail)):''}
+     ${passNet?line('− تحويل محمد (عمولة)',Math.abs(passNet)):''}
      ${line('= آخر '+mLabel(k),closeMonth)}
      ${line('فلوسي المتاحة دلوقتي',availNow())}
    </div>
@@ -758,6 +775,16 @@ async function maybeSeed(){
       if(m.dir==='xfer') rec.to=accId(m.to);
       if(rec.acc&&(m.dir!=='xfer'||rec.to)) D.move.push(rec);
     });
+    if(D.settings.catVer!=='r5'){
+      const bank=(D.acc||[]).find(a=>impNorm(a.name)==='البنك')||(D.acc||[]).find(a=>a.group!=='asset');
+      if(bank){
+        const inId='pass-mohamed-in-1', outId='pass-mohamed-out-1', dd='2026-12-18';
+        if(!(D.move||[]).some(m=>m.id===inId)) D.move.push({id:inId,dir:'xfer',amt:5000,name:'تحويل محمد (داخل)',cat:'',date:dd,acc:'',to:bank.id,pass:true,extFrom:'محمد (حسابه)'});
+        if(!(D.move||[]).some(m=>m.id===outId)) D.move.push({id:outId,dir:'xfer',amt:5005,name:'تحويل محمد (خارج + عمولة 5)',cat:'',date:dd,acc:bank.id,to:'',pass:true,extTo:'محمد (حسابه التاني)'});
+        bank.bal=Math.round((num(bank.bal)-5)*100)/100;
+      }
+      D.settings.catVer='r5';
+    }
     if(D.settings.catVer!=='r4'){
       (D.gold||[]).forEach(g=>{
         if(!num(g.paid)){
