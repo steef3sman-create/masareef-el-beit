@@ -677,6 +677,28 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&typeof s
 
 load();
 render();
+/* الأرقام اللي المستخدم بعتها بتتحط لوحدها أول ما يفتح والبرنامج فاضي */
+async function maybeSeed(){
+  try{
+    if(!D||!D.settings) return;
+    if((D.acc||[]).length||(D.out||[]).length||(D.oblig||[]).length||(D.gold||[]).length||(D.move||[]).length) return;
+    const r=await fetch('seed.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok) return;
+    const s=await r.json();
+    if(!s||!s.id||!s.data) return;
+    if(D.settings.seedApplied===s.id) return;
+    if((D.acc||[]).length||(D.out||[]).length||(D.oblig||[]).length||(D.gold||[]).length||(D.move||[]).length) return;
+    const d=s.data;
+    (d.acc||[]).forEach(a=>D.acc.push({id:'imp-acc-'+impHash(a.name),name:a.name,bal:num(a.bal),kind:a.kind||'bank',group:a.group||'avail',upd:todayISO()}));
+    (d.out||[]).forEach(o=>D.out.push({id:'imp-out-'+impHash(o.name),name:o.name,amt:num(o.amt)}));
+    (d.oblig||[]).forEach(o=>D.oblig.push({id:'imp-obl-'+impHash(o.label),label:o.label,amt:num(o.amt)}));
+    (d.gold||[]).forEach(g=>D.gold.push({id:'imp-gold-'+impHash(g.grams+':'+g.karat),grams:num(g.grams),karat:num(g.karat)||24,cost:num(g.cost),date:todayISO()}));
+    if(d.price){ D.settings.goldPrice21=num(d.price); D.settings.goldPriceDate=todayISO(); }
+    D.settings.seedApplied=s.id;
+    save(); render(); toast('الأرقام اتسجلت');
+  }catch(e){}
+}
+maybeSeed();
 if(RESET&&typeof pull==='function'){
   /* أول فتح بعد التصفير: نسحب الأول — لو فيه بلوب جديد على السيرفر ناخده، ولو قديم نرفع الفاضي فوقه */
   pull().then(()=>{ if(SYNC.dirty&&typeof push==='function') push(); }).catch(()=>{});
