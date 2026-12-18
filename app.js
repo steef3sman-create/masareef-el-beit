@@ -426,7 +426,7 @@ function goldSave(id){
 function goldDel(id){ D.gold=D.gold.filter(v=>v.id!==id); (D.del=D.del||[]).push(id); save(); closeSheet(); render(); }
 
 /* ---------- القبض راح فين؟ ---------- */
-let RMO=mKey();
+let RMO=mKey(), ROPEN={};
 function sReport(){
   const k=RMO, all=live(D.move);
   const ms=all.filter(m=>mKey(m.date)===k);
@@ -463,26 +463,32 @@ function sReport(){
    </div>
 
    <div class="h2">القبض</div>
-   <div class="card">
-     ${ins.length?ins.map(m=>`<div class="li"><div class="ic" style="background:var(--greensoft);color:#2F6A59">${svg('arrowIn',17)}</div>
-        <div><div class="nm">${esc(m.name||'داخل')}</div><div class="sb"><span>${esc(accName(m.acc))}</span>·<span class="num">${dLabel(m.date)}</span></div></div>
-        <span class="amt money" style="color:#2F6A59">+${nf(m.amt)}</span></div>`).join(''):'<div class="empty">مفيش قبض مسجل الشهر ده.</div>'}
-   </div>
+   ${ins.length?ins.map(m=>{const o=!!ROPEN['in:'+m.id];return `<div class="card" style="margin-bottom:10px">
+     <div class="row acc" data-act="rptT" data-id="in:${m.id}" style="padding:12px;cursor:pointer">
+       <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="pm">${o?'−':'+'}</span>${esc(m.name||'داخل')}</span>
+       <span class="v money" style="color:#2F6A59;font-weight:700">+${nf(m.amt)}</span></div>
+     ${o?`<div class="li"><div style="flex:1"><div class="nm" style="font-weight:500">${esc(accName(m.acc))}</div>
+        <div class="sb"><span class="num">${dLabel(m.date)}</span>·<span>قبض</span></div></div></div>`:''}
+   </div>`}).join(''):'<div class="card"><div class="empty">مفيش قبض مسجل الشهر ده.</div></div>'}
 
    <div class="h2">اتصرف في إيه</div>
-   ${cats.length?cats.map(c=>`<div class="card" style="margin-bottom:10px">
-       <div class="row" style="padding:11px 12px"><span class="k" style="font-weight:700;color:var(--ink)">${esc(c.c)}</span>
-         <span class="v">${money(c.total)}</span></div>
-       ${c.items.map(m=>`<div class="li"><div style="flex:1"><div class="nm" style="font-weight:500">${esc(m.name||'خارج')}</div>
+   ${cats.length?cats.map(c=>{const o=!!ROPEN['c:'+c.c];return `<div class="card" style="margin-bottom:10px">
+       <div class="row acc" data-act="rptT" data-id="c:${esc(c.c)}" style="padding:12px;cursor:pointer">
+         <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="pm">${o?'−':'+'}</span>${esc(c.c)}</span>
+         <span class="v money" style="font-weight:700">${nf(c.total)}</span></div>
+       ${o?c.items.map(m=>`<div class="li"><div style="flex:1"><div class="nm" style="font-weight:500">${esc(m.name||'خارج')}</div>
          <div class="sb"><span>${esc(accName(m.acc))}</span>·<span class="num">${dLabel(m.date)}</span></div></div>
-         <span class="amt money" style="color:#A9472E">${nf(m.amt)}</span></div>`).join('')}
-     </div>`).join(''):'<div class="card"><div class="empty">مفيش مصاريف مسجلة الشهر ده.</div></div>'}
-   ${xf.length?`<div class="h2">تحويلات بين الحسابات · مش مصاريف</div>
-   <div class="card">${xf.map(m=>`<div class="li"><div class="ic" style="background:var(--bluesoft);color:#3C6E8F">${svg('fwd',17)}</div>
+         <span class="amt money" style="color:#A9472E">${nf(m.amt)}</span></div>`).join(''):''}
+     </div>`}).join(''):'<div class="card"><div class="empty">مفيش مصاريف مسجلة الشهر ده.</div></div>'}
+   ${xf.length?(()=>{const o=!!ROPEN['x'];return `<div class="h2">تحويلات · مش مصاريف</div>
+   <div class="card">
+     <div class="row acc" data-act="rptT" data-id="x" style="padding:12px;cursor:pointer">
+       <span class="k" style="font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px"><span class="pm">${o?'−':'+'}</span>تحويلات لأصول (خزنة/دهب)</span>
+       <span class="v money" style="color:#3C6E8F;font-weight:700">${nf(sum(xf,m=>m.amt))}</span></div>
+     ${o?xf.map(m=>`<div class="li"><div class="ic" style="background:var(--bluesoft);color:#3C6E8F">${svg('fwd',17)}</div>
      <div><div class="nm">${esc(m.name||'تحويل')}</div><div class="sb"><span>${esc(accName(m.acc))} ← ${esc(accName(m.to))}</span>·<span class="num">${dLabel(m.date)}</span></div></div>
-     <span class="amt money" style="color:#3C6E8F">${nf(m.amt)}</span></div>`).join('')}
-     <div class="row" style="border-top:1px solid var(--line);padding-top:11px"><span class="k">إجمالي التحويلات</span>
-       <span class="v">${money(sum(xf,m=>m.amt))}</span></div></div>`:''}
+     <span class="amt money" style="color:#3C6E8F">${nf(m.amt)}</span></div>`).join(''):''}
+   </div>`})():''}
    <div class="card">
      <div class="row"><span class="k" style="font-weight:700;color:var(--ink)">الإجمالي اللي اتصرف</span>
        <span class="v" style="font-size:15px;color:#A9472E">${money(outSum)}</span></div>
@@ -686,6 +692,7 @@ document.addEventListener('click',e=>{
   if(a==='moveEdit'){ const x=D.move.find(v=>v.id===id); if(x) openMove(x); return; }
   if(a==='goReport'){ RMO=mKey(); go('report'); return; }
   if(a==='moPrev') return shiftMonth(-1);
+  if(a==='rptT'){ ROPEN[id]=!ROPEN[id]; render(); return; }
   if(a==='moNext') return shiftMonth(1);
   if(a==='keyShow'){
     sheet(`<div style="font-size:15px;font-weight:700;margin-bottom:10px">مفتاح البرنامج</div>

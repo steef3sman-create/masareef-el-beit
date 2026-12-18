@@ -41,6 +41,9 @@ main.notab{padding-bottom:24px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px}
 .pad{padding:12px 14px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line2);font-size:13.5px}
+.row.acc:last-child,.card>.row.acc:last-of-type{border-bottom:none}
+.pm{width:20px;height:20px;border-radius:7px;background:var(--greensoft);color:#2F6A59;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;line-height:1;flex:0 0 auto}
+.row.acc:active{background:#00000006}
 .row:last-child{border-bottom:0}
 .row .k{color:var(--ink2);display:flex;align-items:center;gap:7px}
 .row .v{font-weight:600}
@@ -163,7 +166,7 @@ nav.tabbar a div{line-height:1.1}
 </div>
 <div class="sheet" id="sheet"><div class="in" id="sheetin"></div></div>
 <div class="toast" id="toast"></div>
-<script src="sync.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="sync.js?v=21"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>
