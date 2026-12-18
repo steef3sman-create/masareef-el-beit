@@ -80,7 +80,7 @@ function can(screen){ // none | view | edit
   const p=(me.perms||{})[screen];
   return p||'none';
 }
-const SCREENS=[['home','الرئيسية'],['expenses','مصاريف البيت'],['savings','التحويش'],['vault','الخزنة'],['cards','الفيزا والتقسيط'],['reports','التقارير'],['settings','الإعدادات']];
+const SCREENS=[['home','الرئيسية'],['expenses','مصاريف البيت'],['savings','التحويش'],['vault','الخزنة'],['cards','الفيزا والتقسيط'],['reports','التقارير'],['balance','رصيدي'],['settings','الإعدادات']];
 function totals(k){
   const m=month(k);
   const spent=m.expenses.reduce((a,e)=>a+num(e.amt),0);
@@ -126,7 +126,7 @@ function parseHash(){
 function go(r){ location.hash='#/'+r; }
 const SCREEN_OF={home:'home',expenses:'expenses',add:'expenses',smart:'expenses',savings:'savings',transfer:'savings',
   vault:'vault',gold:'vault',goldadd:'vault',invest:'vault',investadd:'vault',cards:'cards',card:'cards',
-  installments:'cards',reports:'reports',settings:'settings',people:'settings',perm:'settings'};
+  installments:'cards',reports:'reports',settings:'settings',people:'settings',perm:'settings',balance:'balance'};
 const NEEDS_EDIT=['add','smart','transfer','goldadd','investadd','people','perm'];
 function blocked(){
   const sc=SCREEN_OF[ROUTE.name]||'home';
@@ -143,7 +143,7 @@ function render(){
   }
   const map={home:sHome,vault:sVault,expenses:sExpenses,add:sAdd,smart:sSmart,savings:sSavings,transfer:sTransfer,
     gold:sGold,goldadd:sGoldAdd,invest:sInvest,investadd:sInvestAdd,cards:sCards,card:sCard,
-    installments:sInstallments,reports:sReports,settings:sSettings,people:sPeople,perm:sPerm};
+    installments:sInstallments,reports:sReports,settings:sSettings,people:sPeople,perm:sPerm,balance:sBalance};
   const fn=map[ROUTE.name]||sHome;
   const v=fn()||{};
   paint(v);
@@ -277,6 +277,10 @@ function sHome(){
    <div class="tiles">
      <div class="tile green" data-act="go" data-to="savings"><div class="l">${svg('wallet',13)} اتحوّش الشهر ده</div><div class="n">${money(t.savedThisMonth)}</div><div style="font-size:10.5px;color:#2F6A59;margin-top:3px">الرصيد ${nf(t.savingsBalance)}</div></div>
      <div class="tile gold" data-act="go" data-to="vault"><div class="l">${svg('coin',13)} الخزنة</div><div class="n">${money(t.goldValue+t.invValue)}</div><div style="font-size:10.5px;color:#8C6A2C;margin-top:3px">ذهب + استثمار</div></div>
+   </div>
+   <div class="card pad" style="margin-top:10px;cursor:pointer" data-act="go" data-to="balance">
+     <div class="row" style="border-bottom:0;padding:2px 0"><span class="k">${svg('chart',15)} رصيدي</span>
+     <span class="v" style="display:flex;align-items:center;gap:6px">فلوسي ولو غطيت الالتزامات ${svg('back',13)}</span></div>
    </div>
    ${last.length?`<div class="h2">آخر حركة</div><div class="card">${last.map(e=>liExpense(e)).join('')}</div>`:''}
    ${canE?'<button class="btn" style="margin-top:14px" data-act="go" data-to="add">'+svg('plus',18)+' سجّل مصروف</button>':''}`;
@@ -991,3 +995,185 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
   if(D.code){ try{ await pull(); setState('ok'); }catch(e){ setState('off'); } }
   if(D.users.length===0) renderAuth(); else render();
 })();
+
+/* ---------- رصيدي (my balance) ---------- */
+const ACC_KINDS=[['cash','كاش'],['bank','حساب بنك'],['wallet','محفظة'],['other','تاني']];
+function accKindName(k){const x=ACC_KINDS.find(a=>a[0]===k);return x?x[1]:'تاني'}
+function seedBalance(){
+  let ch=false;
+  if(!Array.isArray(D.acc)){ D.acc=[
+    {id:uid(),name:'حساب المصنع',bal:0,kind:'bank',upd:''},
+    {id:uid(),name:'حسابي في البنك',bal:0,kind:'bank',upd:''},
+    {id:uid(),name:'فودافون كاش',bal:0,kind:'wallet',upd:''},
+    {id:uid(),name:'كاش في المحفظة',bal:0,kind:'cash',upd:''},
+    {id:uid(),name:'كاش في البيت',bal:0,kind:'cash',upd:''}]; ch=true; }
+  if(!Array.isArray(D.out)){ D.out=[]; ch=true; }
+  const m=month(mKey());
+  if(!Array.isArray(m.oblig)){ m.oblig=[]; ch=true; }
+  if(ch){ try{localStorage.setItem(LSKEY,JSON.stringify(D))}catch(e){} }
+}
+function myMoney(){
+  seedBalance();
+  const k=mKey(), t=totals(k), m=month(k), ds=new Set(D.del||[]);
+  const acc=(D.acc||[]).filter(x=>x&&!ds.has(x.id));
+  const out=(D.out||[]).filter(x=>x&&!ds.has(x.id));
+  const ob=(m.oblig||[]).filter(x=>x&&!ds.has(x.id));
+  const accSum=acc.reduce((a,x)=>a+num(x.bal),0);
+  const cash=acc.filter(x=>x.kind==='cash'||x.kind==='wallet').reduce((a,x)=>a+num(x.bal),0);
+  const outSum=out.reduce((a,x)=>a+num(x.amt),0);
+  const fixedSum=m.fixed.reduce((a,f)=>a+num(f.amt),0);
+  const insts=(D.tx||[]).filter(x=>x&&!x.paid&&x.kind==='install')
+    .map(x=>({id:'tx-'+x.id,label:x.desc||'قسط',amt:num(x.monthly),note:'قسط شهري'}));
+  const instSum=insts.reduce((a,x)=>a+x.amt,0);
+  const obSum=ob.reduce((a,x)=>a+num(x.amt),0);
+  return {k,acc,out,ob,insts,accSum,cash,outSum,fixedSum,instSum,obSum,
+    obligSum:fixedSum+instSum+obSum, after:cash+outSum,
+    rem:cash+outSum-(fixedSum+instSum+obSum),
+    goldValue:t.goldValue, goldGrams:t.goldGrams,
+    total:accSum+t.goldValue+outSum};
+}
+function sBalance(){
+  const x=myMoney(), m=month(x.k);
+  const accRow=a=>`<div class="li" data-act="accEdit" data-id="${a.id}">
+    <div class="ic" style="background:${a.kind==='cash'?'var(--greensoft)':'var(--bluesoft)'};color:${a.kind==='cash'?'#2F6A59':'#3C6E8F'}">${svg(a.kind==='cash'?'wallet':'card',17)}</div>
+    <div><div class="nm">${esc(a.name||'حساب')}</div>
+    <div class="sb"><span>${accKindName(a.kind)}</span>${a.upd?`·<span class="num">آخر تحديث ${dLabel(a.upd)}</span>`:''}</div></div>
+    <span class="amt money">${nf(a.bal)}</span></div>`;
+  const outRow=o=>`<div class="li" data-act="outEdit" data-id="${o.id}">
+    <div class="ic" style="background:var(--goldsoft);color:#8C6A2C">${svg('clock',17)}</div>
+    <div><div class="nm">${esc(o.name||'ليا بره')}</div><div class="sb"><span>ليا بره</span></div></div>
+    <span class="amt money" style="color:#8C6A2C">${nf(o.amt)}</span></div>`;
+  const obRow=(o,del)=>{const key=o.id;
+    return `<div class="li" ${del?`data-act="obEdit" data-id="${key}"`:''}>
+    <div class="ic" style="background:var(--redsoft);color:#A9472E">${svg('doc',17)}</div>
+    <div><div class="nm">${esc(o.label)}</div><div class="sb"><span>${esc(o.note||'التزام شهري')}</span></div></div>
+    <span class="amt money" style="color:#A9472E">${nf(o.amt)}</span></div>`};
+  const html=`
+   <div class="pot" style="background:linear-gradient(160deg,#126653,#0C4E42)">
+     <div class="ph"><span>إجمالي فلوسي</span><span class="tag">${mLabel(x.k)}</span></div>
+     <div class="big" style="margin-top:6px"><span class="money">${nf(x.total)}</span><span class="cur">ج.م</span></div>
+     <div class="pf" style="border-top:1px solid rgba(255,255,255,.16);padding-top:10px;margin-top:12px">
+       <span>حسابات <b>${nf(x.accSum)}</b></span><span>ذهب <b>${nf(x.goldValue)}</b></span><span>بره <b>${nf(x.outSum)}</b></span></div>
+   </div>
+
+   <div class="h2">فلوسي في كل حساب</div>
+   <div class="card">
+     ${x.acc.length?x.acc.map(accRow).join(''):'<div class="empty">مفيش حسابات. ضيف حسابك الأول.</div>'}
+     <div class="li" data-act="go" data-to="gold">
+       <div class="ic" style="background:var(--goldsoft);color:#8C6A2C">${svg('coin',17)}</div>
+       <div><div class="nm">الذهب</div><div class="sb"><span>${nf(x.goldGrams)} جرام · بسعر النهاردة</span></div></div>
+       <span class="amt money" style="color:#8C6A2C">${nf(x.goldValue)}</span></div>
+     ${x.out.map(outRow).join('')}
+     <div class="row" style="border-top:1px solid var(--line);padding-top:11px">
+       <span class="k" style="font-weight:700;color:var(--ink)">الإجمالي</span>
+       <span class="v" style="font-size:16px">${money(x.total)}</span></div>
+   </div>
+   <div style="display:flex;gap:8px;margin-top:10px">
+     <button class="btn ghost" data-act="accAdd">${svg('plus',15)} حساب</button>
+     <button class="btn ghost" data-act="outAdd">${svg('plus',15)} ليا بره</button>
+   </div>
+
+   <div class="h2">لو غطيت الالتزامات وجالي اللي ليا بره</div>
+   <div class="card">
+     <div class="row"><span class="k">كاش في إيدي (كاش + محفظة)</span><span class="v">${money(x.cash)}</span></div>
+     <div class="row"><span class="k">+ اللي ليا بره</span><span class="v">${money(x.outSum)}</span></div>
+     <div class="row"><span class="k" style="font-weight:700;color:var(--ink)">= الكاش بعد ما يجيلي</span><span class="v">${money(x.after)}</span></div>
+     <div class="row"><span class="k">− الالتزامات الشهر ده</span><span class="v" style="color:#A9472E">${money(x.obligSum)}</span></div>
+     <div class="row" style="border-top:1px solid var(--line);padding-top:11px">
+       <span class="k" style="font-weight:700;color:var(--ink)">= الفاضل</span>
+       <span class="v" style="font-size:16px;color:${x.rem>=0?'#0E5344':'#A9472E'}">${money(x.rem)}</span></div>
+   </div>
+   <div class="card" style="margin-top:10px">
+     <div class="li" style="background:#FCFAF4"><div class="ic" style="background:var(--goldsoft);color:#8C6A2C">${svg('coin',17)}</div>
+       <div><div class="nm">الذهب ${nf(x.goldGrams)} جرام</div><div class="sb"><span>مش كاش · مش داخل في الفاضل فوق</span></div></div>
+       <span class="amt money" style="color:#8C6A2C">${nf(x.goldValue)}</span></div>
+   </div>
+   <div class="h2">الالتزامات الشهر ده</div>
+   <div class="card">
+     ${m.fixed.map(f=>obRow({id:f.id,label:f.label,amt:f.amt,note:'مصروف ثابت'},false)).join('')}
+     ${x.insts.map(i=>obRow({id:i.id,label:i.label,amt:i.amt,note:i.note},false)).join('')}
+     ${x.ob.map(o=>obRow(o,true)).join('')}
+     ${(m.fixed.length+x.insts.length+x.ob.length)?'':'<div class="empty">مفيش التزامات مسجلة الشهر ده.</div>'}
+   </div>
+   <button class="btn ghost" style="margin-top:10px" data-act="obAdd">${svg('plus',15)} التزام جديد</button>
+   <div class="muted" style="text-align:center;padding:12px 4px 4px">اضغط على أي حساب أو حاجة ليا بره تعدّلها. المصاريف الثابتة والأقساط بتيجي لوحدها من البرنامج، واللي مش موجود ضيفه من هنا.</div>`;
+  return {title:'رصيدي',sub:'فلوسي ولو غطيت الالتزامات',tab:'home',back:true,html};
+}
+let accKind='cash';
+function sheetAcc(a){
+  const isNew=!a; a=a||{id:'',name:'',bal:0,kind:'cash'};
+  sheet(`<div style="font-size:15px;font-weight:700;margin-bottom:10px">${isNew?'حساب جديد':'تعديل الحساب'}</div>
+    <label class="f" style="margin-top:0">اسم الحساب</label>
+    <input id="acn" value="${esc(a.name)}" placeholder="مثلاً حساب المصنع">
+    <label class="f">الرصيد دلوقتي</label>
+    <input id="acb" inputmode="decimal" value="${a.bal||0}" placeholder="0">
+    <label class="f">النوع</label>
+    <div class="grid2">${ACC_KINDS.map(([v,l])=>`<div class="chip ${a.kind===v?'on':''}" data-act="accKind" data-k="${v}" style="height:40px">${l}</div>`).join('')}</div>
+    <button class="btn" style="margin-top:14px" data-act="accSave" data-id="${a.id}">حفظ</button>
+    ${isNew?'':`<button class="btn sec" style="margin-top:8px" data-act="delAcc" data-id="${a.id}">امسح الحساب</button>`}
+    <button class="btn ghost" style="margin-top:8px" data-act="closeSheet">قفل</button>`);
+}
+function accSave(id){
+  const name=$('#acn').value.trim(), bal=num($('#acb').value);
+  if(!name) return toast('اكتب اسم الحساب');
+  if(!Array.isArray(D.acc)) D.acc=[];
+  const a=D.acc.find(v=>v.id===id);
+  if(a){ a.name=name; a.bal=bal; a.kind=accKind; a.upd=todayISO(); }
+  else D.acc.push({id:uid(),name,bal,kind:accKind,upd:todayISO()});
+  save(); closeSheet(); toast('اتحفظ'); render();
+}
+function sheetOut(o){
+  const isNew=!o; o=o||{id:'',name:'',amt:0};
+  sheet(`<div style="font-size:15px;font-weight:700;margin-bottom:10px">${isNew?'حاجة ليا بره':'تعديل'}</div>
+    <label class="f" style="margin-top:0">الاسم</label>
+    <input id="oun" value="${esc(o.name)}" placeholder="مثلاً فلوس ليا عند المصنع">
+    <label class="f">المبلغ</label>
+    <input id="oua" inputmode="decimal" value="${o.amt||0}" placeholder="0">
+    <button class="btn" style="margin-top:14px" data-act="outSave" data-id="${o.id}">حفظ</button>
+    ${isNew?'':`<button class="btn sec" style="margin-top:8px" data-act="delOut" data-id="${o.id}">امسح</button>`}
+    <button class="btn ghost" style="margin-top:8px" data-act="closeSheet">قفل</button>`);
+}
+function outSave(id){
+  const name=$('#oun').value.trim(), amt=num($('#oua').value);
+  if(!name) return toast('اكتب الاسم');
+  if(!Array.isArray(D.out)) D.out=[];
+  const o=D.out.find(v=>v.id===id);
+  if(o){ o.name=name; o.amt=amt; } else D.out.push({id:uid(),name,amt});
+  save(); closeSheet(); toast('اتحفظ'); render();
+}
+function sheetObl(o){
+  const isNew=!o; o=o||{id:'',label:'',amt:0};
+  sheet(`<div style="font-size:15px;font-weight:700;margin-bottom:10px">${isNew?'التزام شهري':'تعديل الالتزام'}</div>
+    <label class="f" style="margin-top:0">الاسم</label>
+    <input id="obl" value="${esc(o.label)}" placeholder="مثلاً الغسالة">
+    <label class="f">المبلغ الشهري</label>
+    <input id="oba" inputmode="decimal" value="${o.amt||0}" placeholder="0">
+    <button class="btn" style="margin-top:14px" data-act="obSave" data-id="${o.id}">حفظ</button>
+    ${isNew?'':`<button class="btn sec" style="margin-top:8px" data-act="delObl" data-id="${o.id}">امسح الالتزام</button>`}
+    <button class="btn ghost" style="margin-top:8px" data-act="closeSheet">قفل</button>`);
+}
+function obSave(id){
+  const label=$('#obl').value.trim(), amt=num($('#oba').value);
+  if(!label||!amt) return toast('اكتب الاسم والمبلغ');
+  const m=month(mKey()); if(!Array.isArray(m.oblig)) m.oblig=[];
+  const o=m.oblig.find(v=>v.id===id);
+  if(o){ o.label=label; o.amt=amt; } else m.oblig.push({id:uid(),label,amt});
+  save(); closeSheet(); toast('اتحفظ'); render();
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]'); if(!el) return;
+  const a=el.dataset.act, id=el.dataset.id;
+  if(a==='accAdd'){ accKind='cash'; sheetAcc(null); return; }
+  if(a==='accEdit'){ const x=(D.acc||[]).find(v=>v.id===id); if(x){ accKind=x.kind||'cash'; sheetAcc(x); } return; }
+  if(a==='accKind'){ accKind=el.dataset.k; $$('[data-act="accKind"]').forEach(c=>c.classList.toggle('on',c.dataset.k===accKind)); return; }
+  if(a==='accSave'){ accSave(id); return; }
+  if(a==='delAcc'){ D.acc=(D.acc||[]).filter(v=>v.id!==id); save(); closeSheet(); render(); return; }
+  if(a==='outAdd'){ sheetOut(null); return; }
+  if(a==='outEdit'){ const x=(D.out||[]).find(v=>v.id===id); if(x) sheetOut(x); return; }
+  if(a==='outSave'){ outSave(id); return; }
+  if(a==='delOut'){ D.out=(D.out||[]).filter(v=>v.id!==id); save(); closeSheet(); render(); return; }
+  if(a==='obAdd'){ sheetObl(null); return; }
+  if(a==='obEdit'){ const m0=month(mKey()); const x=(m0.oblig||[]).find(v=>v.id===id); if(x) sheetObl(x); return; }
+  if(a==='obSave'){ obSave(id); return; }
+  if(a==='delObl'){ const m=month(mKey()); m.oblig=(m.oblig||[]).filter(v=>v.id!==id); save(); render(); return; }
+});
