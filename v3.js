@@ -71,9 +71,24 @@ function v3upcoming(){
 }
 
 /* ---------- الترقية ---------- */
+function v3dedupe(){
+  const uniq=(arr,key)=>{
+    if(!Array.isArray(arr)) return [];
+    const seen={}, out=[];
+    arr.forEach(x=>{ if(!x) return; const k=key(x); if(k&&seen[k]) return; if(k) seen[k]=1; out.push(x); });
+    return out;
+  };
+  D.acc   = uniq(D.acc,  a=>impNorm(a.name||''));
+  D.out   = uniq(D.out,  o=>impNorm(o.name||''));
+  D.oblig = uniq(D.oblig,o=>impNorm(o.label||''));
+  D.gold  = uniq(D.gold, g=>(+g.grams)+':'+(+g.karat||24));
+  D.cats  = uniq(D.cats, c=>impNorm(c.name||'')+'|'+(c.parent||''));
+  D.goals = uniq(D.goals, g=>impNorm(g.name||''));
+}
 function v3migrate(){
   if(!D) return;
   D.settings = D.settings||{};
+  v3dedupe();
   if(!Array.isArray(D.cats)||!D.cats.length){
     const names=[];
     (typeof CATS!=='undefined'?CATS:[]).forEach(c=>names.push(c));
@@ -413,31 +428,81 @@ function v3TryPin(v){
   else if(v&&v.length>=pin.length){ const e=document.getElementById('v3pinerr'); if(e) e.textContent='الرقم مش مظبوط'; }
 }
 
-/* ---------- تصدير واستيراد ---------- */
-function v3Export(){
+/* ---------- تصدير واستيراد (مشفّر) ---------- */
+const V3ENC={iter:150000};
+function v3b64(buf){ let s=''; const b=new Uint8Array(buf); for(let i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s); }
+function v3unb64(str){ const s=atob(str); const b=new Uint8Array(s.length); for(let i=0;i<s.length;i++) b[i]=s.charCodeAt(i); return b; }
+async function v3key(pass, salt){
+  const base=await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt:salt, iterations:V3ENC.iter, hash:'SHA-256'},
+    base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function v3Encrypt(pass, obj){
+  const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await v3key(pass, salt);
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM', iv:iv}, key, new TextEncoder().encode(JSON.stringify(obj)));
+  return {app:'flusy', v:3, enc:'AES-GCM', kdf:'PBKDF2-SHA256', iter:V3ENC.iter,
+          salt:v3b64(salt), iv:v3b64(iv), data:v3b64(ct), at:new Date().toISOString()};
+}
+async function v3Decrypt(pass, o){
+  const key=await v3key(pass, v3unb64(o.salt));
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM', iv:v3unb64(o.iv)}, key, v3unb64(o.data));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function v3Export(){
   try{
+    const pass=prompt('كلمة سر النسخة (هتطلبها وقت الاستعادة)');
+    if(!pass) return;
+    if(String(pass).length<6) return toast('كلمة السر ٦ حروف على الأقل');
     const c=JSON.parse(JSON.stringify(D)); c.settings=Object.assign({},c.settings,{geminiKey:''}); delete c.code;
-    const blob=new Blob([JSON.stringify({app:'flusy',v:3,at:new Date().toISOString(),data:c},null,1)],{type:'application/json'});
+    const box=await v3Encrypt(pass, c);
+    const blob=new Blob([JSON.stringify(box)],{type:'application/json'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
     a.download='flusy-backup-'+todayISO()+'.json'; document.body.appendChild(a); a.click(); a.remove();
-    v3log('نزّل نسخة احتياطية'); save(); toast('النسخة اتنزلت');
+    v3log('نزّل نسخة مشفّرة'); save(); toast('النسخة المشفّرة اتنزلت');
   }catch(e){ toast('مش قادر يعمل النسخة') }
 }
 function v3Pick(){ const f=document.getElementById('v3imp'); if(f) f.click(); }
-function v3ImportFile(inp){
+async function v3ImportFile(inp){
   const f=inp.files&&inp.files[0]; if(!f) return;
-  const rd=new FileReader();
-  rd.onload=()=>{
-    try{
-      const o=JSON.parse(String(rd.result));
-      const d=o&&o.data?o.data:o;
-      if(!d||!Array.isArray(d.move)) throw 0;
-      if(!confirm('هيتم استبدال البيانات الحالية بالنسخة. متأكد؟')) return;
-      const code=D.code; D=Object.assign(blank(),d); D.code=code;
-      migrate(); v3migrate(); save(); render(); toast('اتستعادت');
-    }catch(e){ toast('الملف مش نسخة صالحة') }
-  };
-  rd.readAsText(f);
+  const txt=await f.text();
+  let o=null;
+  try{ o=JSON.parse(txt) }catch(e){ return toast('الملف مش نسخة صالحة') }
+  let d=null;
+  if(o&&o.enc==='AES-GCM'){
+    const pass=prompt('كلمة سر النسخة');
+    if(!pass) return;
+    try{ d=await v3Decrypt(pass, o) }catch(e){ return toast('كلمة السر غلط أو الملف بايظ') }
+  } else {
+    d=(o&&o.data)?o.data:o;
+  }
+  if(!d||!Array.isArray(d.move)) return toast('الملف مش نسخة صالحة');
+  const before={move:(D.move||[]).length, acc:(D.acc||[]).length};
+  const merged=v3Merge(D, d);
+  D=merged; migrate(); v3migrate(); v3dedupe(); save(); render();
+  toast('اتستعادت · '+(D.move||[]).length-before.move)+' حركة جديدة';
+  v3log('استعاد نسخة احتياطية');
+}
+/* الدمج: البيانات المرجعية (حسابات، دهب، التزامات، تصنيفات…) بتيجي من النسخة،
+   والحركات بتتضاف من غير تكرار — بالمفتاح أو بالمحتوى نفسه. */
+function v3Merge(cur, inc){
+  const out=JSON.parse(JSON.stringify(cur||{}));
+  ['acc','out','oblig','gold','cats','budgets','goals','recurring','prices'].forEach(k=>{
+    if(Array.isArray(inc[k])) out[k]=JSON.parse(JSON.stringify(inc[k]));
+  });
+  out.move=Array.isArray(out.move)?out.move:[];
+  const seen={}; out.move.forEach(m=>{ if(m&&m.id) seen[m.id]=1 });
+  const key=m=>[m.date,m.dir,m.amt,m.name].join('|');
+  const seenKey={}; out.move.forEach(m=>{ seenKey[key(m)]=1 });
+  (Array.isArray(inc.move)?inc.move:[]).forEach(m=>{
+    if(!m) return;
+    if((m.id&&seen[m.id])||seenKey[key(m)]) return;
+    out.move.push(m); if(m.id) seen[m.id]=1; seenKey[key(m)]=1;
+  });
+  out.settings=Object.assign({}, out.settings||{}, inc.settings||{});
+  out.settings.noSeed=true;                       /* بعد الاستعادة مفيش داعي نضيف أرقام تلقائي */
+  if(Array.isArray(inc.audit)) out.audit=(out.audit||[]).concat(inc.audit).slice(0,500);
+  return out;
 }
 
 /* ---------- شيتات الإضافة ---------- */

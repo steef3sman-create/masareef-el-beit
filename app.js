@@ -873,9 +873,11 @@ async function maybeSeed(){
   let imported=false;
   try{
     if(!D||!D.settings) return;
+    if(D.settings.noSeed) return;                 /* بعد استعادة نسخة: مفيش أرقام تلقائية */
     const r=await fetch('seed.json?t='+Date.now(),{cache:'no-store'});
     if(r.ok){
     const s=await r.json();
+    if(D.settings.noSeed) return;                /* وصلت استعادة نسخة والطلب لسه جاي: منضيفش أرقام */
     if(s&&s.id&&s.data&&D.settings.seedApplied!==s.id){
     const d=s.data;
     const idOf=n=>'imp-acc-'+impHash(n);
