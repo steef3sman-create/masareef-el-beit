@@ -101,7 +101,7 @@ function parseHash(){
 function go(r){ location.hash='#/'+r }
 function render(){
   parseHash();
-  const map=Object.assign({home:sBalance,balance:sBalance,add:sBalance,report:sReport,gold:sGoldPage,import:sImport}, (window.V3ROUTES||{}));
+  const map={home:sBalance,balance:sBalance,add:sBalance,report:sReport,gold:sGoldPage,import:sImport};
   const fn=map[ROUTE.name]||sBalance;
   const v=fn()||{};
   paint(v);
@@ -117,7 +117,7 @@ function paint(v){
 }
 function renderTabs(active){
   const t=$('#tabbar');
-  t.innerHTML=(window.V3TABS||[['home','رصيدي','wallet'],['add','','plus'],['report','اتصرف','chart']]).map(([r,lb,ic])=>{
+  t.innerHTML=[['home','رصيدي','wallet'],['add','','plus'],['report','اتصرف','chart']].map(([r,lb,ic])=>{
     if(ic==='plus') return '<a href="#/add"><div class="plus">'+svg('plus',22)+'</div><div style="font-size:9.5px;color:#7C8A82;margin-top:4px">سجّل</div></a>';
     return '<a href="#/'+r+'" class="'+(active===r?'on':'')+'">'+svg(ic,21)+'<span class="lb">'+lb+'</span></a>';
   }).join('');
@@ -873,11 +873,9 @@ async function maybeSeed(){
   let imported=false;
   try{
     if(!D||!D.settings) return;
-    if(D.settings.noSeed) return;                 /* بعد استعادة نسخة: مفيش أرقام تلقائية */
     const r=await fetch('seed.json?t='+Date.now(),{cache:'no-store'});
     if(r.ok){
     const s=await r.json();
-    if(D.settings.noSeed) return;                /* وصلت استعادة نسخة والطلب لسه جاي: منضيفش أرقام */
     if(s&&s.id&&s.data&&D.settings.seedApplied!==s.id){
     const d=s.data;
     const idOf=n=>'imp-acc-'+impHash(n);

@@ -85,19 +85,22 @@ function v3dedupe(){
   D.cats  = uniq(D.cats, c=>impNorm(c.name||'')+'|'+(c.parent||''));
   D.goals = uniq(D.goals, g=>impNorm(g.name||''));
 }
-/* تصحيح لمرة واحدة: حركة «شركة WE» اتسجلت بعد آخر مرة اتظبط فيها رصيد البنك،
-   فبنطبّق أثرها على الرصيد — بس لو الجهاز ماكانش خد التصحيح قبل كده. */
+/* تصحيح لمرة واحدة لحركة «شركة WE»: بتتطبق مرة واحدة بالظبط على كل جهاز.
+   العلامة على الحركة نفسها (appliedBal) فالخصم مايتكررش حتى لو الإعدادات اتمسحت. */
 function v3applyPendingMove(){
   const S=D.settings=D.settings||{};
-  if(S.balFixM16) return;
   const m=(D.move||[]).find(x=>x&&x.id==='seed-m16');
-  const bank=m?((D.acc||[]).find(a=>a.id===m.acc&&a.group!=='asset')):null;
-  const already=(S.balSeed==='seed-2026-12-18-8');
-  if(m&&bank&&!already){
-    bank.bal=Math.round((num(bank.bal)-num(m.amt))*100)/100;
-    bank.upd=todayISO();
+  if(!m) return;
+  if(m.appliedBal) return;
+  const bank=(D.acc||[]).find(a=>a.id===m.acc&&a.group!=='asset');
+  if(bank){
+    if(S.balSeed!=='seed-2026-12-18-8'){          /* جهاز خد رصيد البلوب المُراجَع قبل كده: الرصيد صح أصلاً */
+      bank.bal=Math.round((num(bank.bal)-num(m.amt))*100)/100;
+      bank.upd=todayISO();
+    }
+    m.appliedBal=true;
+    if(typeof openSet==='function') openSet(bank);  /* الافتتاحي يتظبط على الرصيد الجديد */
   }
-  S.balFixM16=true;
 }
 function v3migrate(){
   if(!D) return;
