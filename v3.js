@@ -85,10 +85,25 @@ function v3dedupe(){
   D.cats  = uniq(D.cats, c=>impNorm(c.name||'')+'|'+(c.parent||''));
   D.goals = uniq(D.goals, g=>impNorm(g.name||''));
 }
+/* تصحيح لمرة واحدة: حركة «شركة WE» اتسجلت بعد آخر مرة اتظبط فيها رصيد البنك،
+   فبنطبّق أثرها على الرصيد — بس لو الجهاز ماكانش خد التصحيح قبل كده. */
+function v3applyPendingMove(){
+  const S=D.settings=D.settings||{};
+  if(S.balFixM16) return;
+  const m=(D.move||[]).find(x=>x&&x.id==='seed-m16');
+  const bank=m?((D.acc||[]).find(a=>a.id===m.acc&&a.group!=='asset')):null;
+  const already=(S.balSeed==='seed-2026-12-18-8');
+  if(m&&bank&&!already){
+    bank.bal=Math.round((num(bank.bal)-num(m.amt))*100)/100;
+    bank.upd=todayISO();
+  }
+  S.balFixM16=true;
+}
 function v3migrate(){
   if(!D) return;
   D.settings = D.settings||{};
   v3dedupe();
+  v3applyPendingMove();
   if(!Array.isArray(D.cats)||!D.cats.length){
     const names=[];
     (typeof CATS!=='undefined'?CATS:[]).forEach(c=>names.push(c));
