@@ -91,12 +91,12 @@ function v3dedupe(){
 function v3setOpenings(){
   const S=D.settings=D.settings||{};
   if(S.openV1) return;
-  const T={'البنك':88.8,'فودافون كاش':1006,'كاش في المحفظة':900,'خزنة الكاش':33000};
   const o=openOf();
   (D.acc||[]).forEach(a=>{
     if(!a||!a.id) return;
-    const target=(T[a.name]!==undefined)?T[a.name]:num(a.bal);
-    o[a.id]=Math.round((target-netOfAcc(a.id))*100)/100;
+    /* الافتتاحي = الرصيد الحالي − صافي حركاته، ومفيش أي رقم ثابت في الكود.
+       لو الرصيد محتاج تصحيح، صاحبه بيعدّله من شاشة الحساب. */
+    o[a.id]=Math.round((num(a.bal)-netOfAcc(a.id))*100)/100;
   });
   S.openV1=true;
   if(typeof balFix==='function') balFix();
