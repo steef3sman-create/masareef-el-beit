@@ -257,7 +257,7 @@ function v3Cats(){
     (cats.length?cats.filter(c=>!c.parent).map(c=>{
       const subs=cats.filter(x=>x.parent===c.id);
       const s=spentOf(c);
-      return '<div style="padding:10px 0;border-bottom:1px solid var(--line2)">'+
+      return '<div style="padding:10px 16px;border-bottom:1px solid var(--line2)">'+
         '<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700">'+esc(c.name)+'</span>'+
         '<span class="money" style="color:var(--muted);font-size:12px">'+(s?nf(s):'—')+'</span></div>'+
         (subs.length?'<div class="sb" style="margin-top:3px"><span>'+subs.map(x=>esc(x.name)).join(' · ')+'</span></div>':'')+'</div>';
