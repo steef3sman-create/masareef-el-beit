@@ -561,11 +561,28 @@ function v3SheetOb(id){
     '<button class="btn sec" style="margin-top:8px" data-act="closeSheet">قفل</button>');
 }
 
+
+/* ---------- تصحيح رصيد لمرة واحدة من لينك (الرقم في اللينك، مش في الكود) ---------- */
+function v3FixScreen(){
+  const raw=String(ROUTE.param||'').replace(/[^0-9.\-]/g,'');
+  const val=Math.round((parseFloat(raw)||0)*100)/100;
+  const bank=availAccs()[0];
+  if(!bank||!val) return {title:'تصحيح رصيد', sub:'', tab:'home', html:'<div class="card">'+v3empty('اللينك مش مظبوط.')+'</div>'};
+  bank.bal=val; bank.upd=todayISO(); openSet(bank); balFix(); save();
+  v3log('تصحيح رصيد '+bank.name+' لـ'+nf(val)+' من لينك');
+  return {title:'تم التصحيح', sub:bank.name, tab:'home', html:
+    '<div class="card" style="text-align:center;padding:22px">'+
+    '<div style="width:52px;height:52px;border-radius:16px;background:var(--greensoft);color:var(--green);display:grid;place-items:center;margin:0 auto 12px">'+svg('check',24)+'</div>'+
+    '<div class="nm" style="font-size:16px">رصيد '+esc(bank.name)+' بقى '+nf(val)+'</div>'+
+    '<div class="muted" style="margin-top:6px">الافتتاحي اتظبط على الرقم ده، وأي حركة جاية هتتحسب منه.</div>'+
+    '<button class="btn" style="margin-top:16px" data-act="v3go" data-v="home">تمام</button></div>'};
+}
+
 /* ---------- الراوت والتبويبات ---------- */
 window.V3ROUTES = {
   home:v3Dashboard, moves:v3Moves, accounts:v3Accounts, cats:v3Cats, budgets:v3Budgets,
   debts:v3Debts, goals:v3Goals, recurring:v3Recurring, analytics:v3Analytics,
-  audit:v3Audit, backup:v3Backup, settings:v3Settings
+  audit:v3Audit, backup:v3Backup, settings:v3Settings, fix:v3FixScreen
 };
 window.V3TABS = [['home','الرئيسية','wallet'],['moves','الحركات','list'],['add','','plus'],
                  ['analytics','التحليلات','chart'],['gold','الدهب','coin'],['settings','الإعدادات','gear']];
