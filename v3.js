@@ -42,7 +42,7 @@ function v3hawas(r){
 }
 /* الفاضل: نفس معادلة التقرير القديم بالظبط */
 function v3left(r){ return Math.round((v3inSum(r)-v3outSum(r)-v3hawas(r)+v3passNet(r))*100)/100; }
-function v3netWorth(){ return Math.round((assetsNow()+availNow()+outNow()-obligNow())*100)/100; }
+function v3netWorth(){ return Math.round((assetsNow()+availNow()+outNow()-obligNow()-v3sum(v3Cards(),c=>c.bal))*100)/100; }
 function v3savePct(r){ const i=v3inSum(r); return i>0?Math.round((i-v3outSum(r))/i*100):null; }
 function v3budgetTotal(){ return v3sum(D.budgets||[],b=>b.cap); }
 function v3budgetSpent(){
@@ -106,6 +106,7 @@ function v3migrate(){
   D.settings = D.settings||{};
   v3dedupe();
   v3setOpenings();
+  v3accountsShape();
   if(!Array.isArray(D.cats)||!D.cats.length){
     const names=[];
     (typeof CATS!=='undefined'?CATS:[]).forEach(c=>names.push(c));
@@ -238,6 +239,9 @@ function v3Accounts(){
   <div class="h2">حسابات السيولة</div>
   <div class="card">${av.length?av.map(row).join(''):v3empty('مفيش حسابات. ضيف حسابك الأول.')}</div>
   <button class="btn ghost" style="margin-top:8px" data-act="accAdd" data-group="avail">${svg('plus',15)} حساب جديد</button>
+  <div class="h2">فيز المشتريات</div>
+  <div class="card">${v3Cards().length?v3Cards().map(row).join(''):v3empty('مفيش فيز مسجلة.')}</div>
+  <button class="btn ghost" style="margin-top:8px" data-act="accAdd" data-group="card">${svg('plus',15)} فيزا مشتريات</button>
   <div class="h2">أصول مش سايلة</div>
   <div class="card">${as.length?as.map(row).join(''):v3empty('مفيش أصول مسجلة.')}
     <div class="row" style="border-top:1px solid var(--line);padding-top:11px"><span class="k" style="font-weight:700">إجمالي الأصول</span>
@@ -578,11 +582,74 @@ function v3FixScreen(){
     '<button class="btn" style="margin-top:16px" data-act="v3go" data-v="home">تمام</button></div>'};
 }
 
+
+/* ---------- رصيدي — بالترتيب اللي طلبه، دايماً ---------- */
+function v3AccByName(part){
+  return (D.acc||[]).find(a=>String(a.name||'').indexOf(part)>=0);
+}
+function v3Cards(){ return (D.acc||[]).filter(a=>a.group==='card'); }
+function v3CashAccs(){ return (D.acc||[]).filter(a=>a.group==='avail'); }
+function v3Savings(){ return (D.acc||[]).filter(a=>a.group==='asset'); }
+function v3Balance(){
+  const cib=v3AccByName('CIB'), ahli=v3AccByName('الأهلي')||v3AccByName('الاهلي'), wallet=v3AccByName('المحفظة')||v3AccByName('كاش'), voda=v3AccByName('فودافون');
+  const cards=v3Cards();
+  const cibV=cib?num(cib.bal):0, ahliV=ahli?num(ahli.bal):0, walletV=wallet?num(wallet.bal):0, vodaV=voda?num(voda.bal):0;
+  const liq=Math.round((cibV+vodaV+walletV)*100)/100;
+  const cash=Math.round((liq+ahliV)*100)/100;
+  const owed=Math.round(v3sum(cards,c=>c.bal)*100)/100;
+  const net=Math.round((cash-owed)*100)/100;
+  const row=(label,val,acc,tone)=>'<div class="li" '+(acc?'data-act="accEdit" data-id="'+acc.id+'"':'')+' style="padding:13px 16px">'+
+    '<div class="ic" style="background:var(--'+(tone||'green')+'soft);color:var(--'+(tone||'green')+')">'+svg('wallet',16)+'</div>'+
+    '<div><div class="nm" style="font-size:13.5px">'+esc(label)+'</div></div>'+
+    '<span class="amt money">'+nf(val)+'</span></div>';
+  const cardRow=c=>row(c.name, c.bal, c, 'gold');
+  const html=`
+  <div class="card" style="padding:2px 0">
+    ${cib?row('حساب CIB (والأنستاباي عليه)',cibV,cib,'green'):''}
+    ${ahli?row('حساب بنك الأهلي (التحويش)',ahliV,ahli,'green'):''}
+    ${cards.map(cardRow).join('')}
+    ${voda?row('فودافون كاش',vodaV,voda,'info'):''}
+    ${wallet?row('المحفظة',walletV,wallet,'gold'):''}
+  </div>
+  <div class="card" style="margin-top:10px;padding:2px 0">
+    <div class="row" style="border-bottom:1px solid var(--line2)"><span class="k" style="font-weight:700">السيولة المتاحة</span>
+      <span class="v money" style="font-size:16px;color:var(--green)">${nf(liq)}</span></div>
+    <div class="row" style="border-bottom:1px solid var(--line2)"><span class="k" style="font-weight:700">الإجمالي كاش</span>
+      <span class="v money" style="font-size:16px">${nf(cash)}</span></div>
+    <div class="row"><span class="k" style="font-weight:700">الصافي بعد خصم الفيزا</span>
+      <span class="v money" style="font-size:16px;color:var(--green)">${nf(net)}</span></div>
+  </div>
+  <div class="muted" style="font-size:11.5px;margin:10px 2px 0;line-height:1.9">
+    السيولة = المحفظة + CIB + فودافون كاش (من غير التحويش).<br>
+    اللي بيتصرف على الفيزا بيتسجل عليها، وسدادها بعد كده تحويل مش مصروف.
+  </div>
+  <div class="credit">تصميم eng.mostafa osman</div>`;
+  return {title:'رصيدي', sub:'كل حساب ووضعه', tab:'home', html:html};
+}
+
+/* ترحيل: أسماء الحسابات زي ما بيسميها + فيزتين مشتريات */
+function v3accountsShape(){
+  const S=D.settings=D.settings||{};
+  if(S.accShape) return;
+  (D.acc||[]).forEach(a=>{
+    const n=String(a.name||'');
+    if(/^البنك$/.test(n)) a.name='حساب CIB (والأنستاباي عليه)';
+    else if(/خزنة/.test(n)) a.name='حساب بنك الأهلي (التحويش)';
+    else if(/كاش في المحفظة|^المحفظة$/.test(n)) a.name='المحفظة';
+  });
+  if(!(D.acc||[]).some(a=>String(a.name||'').indexOf('5899')>=0))
+    D.acc.push({id:uid(),name:'فيزا مشتريات CIB (5899)',bal:0,kind:'other',group:'card',upd:todayISO()});
+  if(!(D.acc||[]).some(a=>String(a.name||'').indexOf('5075')>=0))
+    D.acc.push({id:uid(),name:'فيزا مشتريات (5075)',bal:0,kind:'other',group:'card',upd:todayISO()});
+  S.accShape=true;
+}
+
 /* ---------- الراوت والتبويبات ---------- */
 window.V3ROUTES = {
-  home:v3Dashboard, moves:v3Moves, accounts:v3Accounts, cats:v3Cats, budgets:v3Budgets,
+  home:v3Balance, moves:v3Moves, accounts:v3Accounts, cats:v3Cats, budgets:v3Budgets,
   debts:v3Debts, goals:v3Goals, recurring:v3Recurring, analytics:v3Analytics,
-  audit:v3Audit, backup:v3Backup, settings:v3Settings, fix:v3FixScreen
+  audit:v3Audit, backup:v3Backup, settings:v3Settings, fix:v3FixScreen,
+  balance:v3Balance, overview:v3Dashboard
 };
 window.V3TABS = [['home','الرئيسية','wallet'],['moves','الحركات','list'],['add','','plus'],
                  ['analytics','التحليلات','chart'],['gold','الدهب','coin'],['settings','الإعدادات','gear']];

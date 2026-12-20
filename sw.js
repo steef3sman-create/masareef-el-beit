@@ -1,4 +1,4 @@
-const C='beit-v42';
+const C='beit-v43';
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{
   e.waitUntil((async()=>{

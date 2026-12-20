@@ -58,7 +58,7 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show'
 
 /* ---------- money model ---------- */
 const KINDS=[['bank','حساب بنك'],['wallet','محفظة إلكترونية'],['cash','كاش'],['other','تاني']];
-const GROUPS=[['avail','متاح'],['asset','أصل مش سايل']];
+const GROUPS=[['avail','متاح'],['asset','أصل مش سايل'],['card','فيزا مشتريات (التزام)']];
 function kindName(k){const x=KINDS.find(a=>a[0]===k);return x?x[1]:'تاني'}
 function groupName(g){const x=GROUPS.find(a=>a[0]===g);return x?x[1]:'متاح'}
 function live(a){const ds=new Set(D.del||[]);return (a||[]).filter(x=>x&&!ds.has(x.id))}
@@ -67,7 +67,7 @@ function outs(){return live(D.out)}
 function obls(){return live(D.oblig)}
 function golds(){return live(D.gold)}
 function moves(){return live(D.move).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))}
-function availAccs(){return accs().filter(a=>a.group!=='asset')}
+function availAccs(){return accs().filter(a=>(a.group||'avail')==='avail')}
 function assetAccs(){return accs().filter(a=>a.group==='asset')}
 function goldValue(){const p=num(D.settings.goldPrice21);return golds().reduce((s,g)=>s+num(g.grams)*p*num(g.karat||24)/24,0)}
 function goldCost(){return golds().reduce((s,g)=>s+(num(g.paid)||num(g.grams)*num(g.cost)),0)}
