@@ -1,6 +1,7 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
-const PRO={period:'month', hide:false, q:'', f:'all', fc:'', tab:'home'};
+const PRO={period:'month', hide:false, q:'', f:'all', fc:'', tab:'home',
+  netOpen:(function(){try{return localStorage.getItem('flusy.nw')==='1'}catch(e){return false}})()};
 const COL=['#5B4BFF','#EC4899','#10B981','#F59E0B','#0EA5E9','#8B5CF6','#F43F5E','#14B8A6','#94A3B8'];
 const M=v=>nf(v);
 const accsAll=()=>accs();
@@ -76,11 +77,17 @@ function pic(n,sz){ sz=sz||20; const d=PIC[n]||PIC.info;
   return '<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
 }
 
+
+function nwLine(k,v,strong){
+  return '<div class="nwrow'+(strong?' nwstrong':'')+'"><small>'+k+'</small><b dir="ltr" style="unicode-bidi:isolate"'+(v<0?' class="out"':'')+'>'+(v<0?'−':'')+M(Math.abs(v))+'</b></div>';
+}
 /* ---------- الرئيسية ---------- */
 function homeScreen(){
   const i=sumIn(),o=sumOut();
   const liq=sumB(availA()), assets=sumB(assetA())+goldV();
-  const net=Math.round((liq+assets-owed())*100)/100;
+  const recv=Math.round(sum(live(D.out),x=>x.amt)*100)/100;
+  const oblig=Math.round((D.oblig||[]).reduce((s,x)=>s+num(x.amt),0)*100)/100;
+  const net=Math.round((liq+assets+recv-owed()-oblig)*100)/100;
   const ents=Object.entries(spendBy()).sort((a,b)=>b[1]-a[1]);
   const R=52,C=2*Math.PI*R;let off=0;
   const arcs=ents.map(([c,v],k)=>{const l=(v/Math.max(o,1))*C;
@@ -89,9 +96,15 @@ function homeScreen(){
   const last=live(D.move).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,4);
   return '<div class="top"><div><small>أهلاً 👋</small><h1>فلوسي برو</h1></div>'+
     '<button class="ib" data-a="hide">'+(PRO.hide?'🙈':'👁️')+'</button></div>'+
-    '<div class="hero"><small style="color:#fffc">صافي الثروة</small><div class="n">'+M(net)+' <small style="color:#fffc">ج.م</small></div>'+
+    '<div class="hero" data-a="netw" style="cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:flex-start"><small style="color:#fffc">صافي الثروة</small><small style="color:#fffc;font-size:12px">'+(PRO.netOpen?'إخفاء التفصيل ▲':'التفصيل ▼')+'</small></div>'+
+    '<div class="n">'+M(net)+' <small style="color:#fffc">ج.م</small></div>'+
     '<div class="g"><div data-a="go" data-k="balance">'+pic('wallet',15)+' السيولة<br><b>'+M(liq)+'</b></div>'+
-    '<div data-a="go" data-k="gold">'+pic('coin',15)+' الأصول<br><b>'+M(assets)+'</b></div></div></div>'+
+    '<div data-a="go" data-k="gold">'+pic('coin',15)+' الأصول<br><b>'+M(assets)+'</b></div></div>'+
+    (PRO.netOpen?'<div class="nwbox">'+
+      nwLine('أرصدة الحسابات',liq)+nwLine('الدهب والأصول',assets)+nwLine('اللي ليا بره',recv)+
+      nwLine('الفيزا المستحقة',-owed())+nwLine('الالتزامات المتبقية',-oblig)+
+      '<div class="nwsep"></div>'+nwLine('صافي الثروة',net,1)+'</div>':'')+
+    '</div>'+
     perT()+
     '<div class="grid"><div class="card" data-a="go" data-k="moves" data-f="in"><small>'+pic('down',15)+' القبض</small><b class="in">'+M(i)+'</b></div>'+
     '<div class="card" data-a="go" data-k="moves" data-f="out"><small>'+pic('up',15)+' اتصرف</small><b class="out">'+M(o)+'</b></div></div>'+
@@ -196,6 +209,7 @@ document.addEventListener('click',e=>{
   if(a==='back'){ history.back(); return; }
   if(a==='per'){ PRO.period=k; proPaint(); return; }
   if(a==='hide'){ PRO.hide=!PRO.hide; proPaint(); return; }
+  if(a==='netw'){ PRO.netOpen=!PRO.netOpen; try{localStorage.setItem('flusy.nw',PRO.netOpen?'1':'0')}catch(e){} proPaint(); return; }
   if(a==='filt'){ PRO.f=k; if(k==='all') PRO.fc=''; proPaint(); return; }
   if(a==='add'){ openAdd(el.dataset.k||'out'); return; }
 });
