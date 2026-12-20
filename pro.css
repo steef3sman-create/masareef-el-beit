@@ -52,7 +52,8 @@ nav div.on{color:var(--pri);font-weight:800}
 .fab{width:58px;height:58px;min-width:58px;margin-top:-34px;border-radius:20px;background:linear-gradient(135deg,#5B4BFF,#EC4899);color:#fff;font-size:30px;display:grid;place-items:center;box-shadow:0 10px 20px -6px #5B4BFF99;cursor:pointer}
 .back{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;z-index:40}
 .back.on{display:flex}
-.sheet{background:var(--bg);width:100%;max-width:480px;margin:auto;border-radius:28px 28px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));max-height:88vh;overflow:auto}
+.sheet,.psheet{background:var(--bg);width:100%;max-width:480px;margin:auto;border-radius:28px 28px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));max-height:88vh;overflow:auto}
+.psheet{display:block;position:relative;inset:auto;z-index:auto}
 .empty{text-align:center;color:var(--mut);padding:24px 0}
 .muted{color:var(--mut)}
 .two{display:flex;gap:8px}.two .pb{margin-top:0}

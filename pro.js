@@ -1,7 +1,7 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
 window.__proActive=true;
-const BUILD='v8 · 20 ديسمبر 2026';
+const BUILD='v9 · 20 ديسمبر 2026';
 const PRO={period:(function(){try{return localStorage.getItem('flusy.period')||'month'}catch(e){return 'month'}})(),
   from:(function(){try{return localStorage.getItem('flusy.from')||''}catch(e){return ''}})(),
   to:(function(){try{return localStorage.getItem('flusy.to')||''}catch(e){return ''}})(),
@@ -301,7 +301,7 @@ function openAdd(kind){
   const t=kind==='in'?'دخل':kind==='xfer'?'تحويل':'مصروف';
   const accsL=availA().concat(assetA());
   const back=document.createElement('div'); back.className='back on'; back.id='proback';
-  back.innerHTML='<div class="sheet"><h3>'+t+' جديد</h3>'+
+  back.innerHTML='<div class="psheet"><h3>'+t+' جديد</h3>'+
     '<label>المبلغ</label><input id="pamt" inputmode="decimal" placeholder="0" autofocus>'+
     '<label>البيان</label><input id="pname" placeholder="'+(kind==='in'?'مثلاً المرتب':'مثلاً أكل')+'">'+
     (kind==='out'?'<label>التصنيف</label><div class="chips">'+(catNames()).map(c=>'<i data-c="'+esc(c)+'">'+esc(c)+'</i>').join('')+'</div>':'')+
@@ -311,6 +311,7 @@ function openAdd(kind){
     '<label>صور الفاتورة (اختياري)</label><input id="patt" type="file" accept="image/*" multiple>'+
     '<button class="pb" id="psave">حفظ</button><button class="pb sc" data-close="1">إلغاء</button></div>';
   document.body.appendChild(back);
+  const _ps=back.querySelector('.psheet'); if(_ps) _ps.style.display='block';
   const amt=back.querySelector('#pamt');
   if(amt){ try{ amt.focus({preventScroll:true}); }catch(e){} requestAnimationFrame(()=>{ try{ amt.focus({preventScroll:true}); }catch(e){} }); }
   let cat='';
@@ -622,8 +623,9 @@ function applyTheme(){
 /* ================= الأوراق (إضافة/تعديل) ================= */
 function sheetOpen(html){
   const back=document.createElement('div'); back.className='back on'; back.id='proback';
-  back.innerHTML='<div class="sheet">'+html+'</div>';
+  back.innerHTML='<div class="psheet">'+html+'</div>';
   document.body.appendChild(back);
+  const _ps=back.querySelector('.psheet'); if(_ps) _ps.style.display='block';
   back.addEventListener('click',e=>{ if(e.target===back) back.remove(); });
   return back;
 }
