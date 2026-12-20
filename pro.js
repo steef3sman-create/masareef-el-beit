@@ -1,7 +1,7 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
 window.__proActive=true;
-const BUILD='v13 · 20 ديسمبر 2026';
+const BUILD='v14 · 20 ديسمبر 2026';
 const PRO={period:(function(){try{return localStorage.getItem('flusy.period')||'month'}catch(e){return 'month'}})(),
   from:(function(){try{return localStorage.getItem('flusy.from')||''}catch(e){return ''}})(),
   to:(function(){try{return localStorage.getItem('flusy.to')||''}catch(e){return ''}})(),
@@ -44,6 +44,16 @@ function perT(){
       '<div class="note">الفترة: '+(PRO.from?dLabel(PRO.from):'')+' ← '+(PRO.to?dLabel(PRO.to):'')+'</div></div>':'');
 }
 function hideCls(){return PRO.hide?'privacy':''}
+function vvSync(){
+  const vv=window.visualViewport, de=document.documentElement;
+  if(!vv){ de.style.removeProperty('--vvh'); de.style.removeProperty('--vvt'); return }
+  de.style.setProperty('--vvh',Math.round(vv.height)+'px');
+  de.style.setProperty('--vvt',Math.round(vv.offsetTop)+'px');
+}
+if(window.visualViewport){ window.visualViewport.addEventListener('resize',vvSync); window.visualViewport.addEventListener('scroll',vvSync); }
+window.addEventListener('orientationchange',()=>setTimeout(vvSync,250));
+try{ vvSync(); }catch(e){}
+
 function mvRow(t,small){
   const c=t.dir==='in'?'in':(t.dir==='xfer'?'tr':'out');
   const sign=t.dir==='in'?'+':(t.dir==='xfer'?'':'−');
@@ -98,6 +108,7 @@ function pic(n,sz){ sz=sz||20; const d=PIC[n]||PIC.info;
 function nwLine(k,v,strong){
   return '<div class="nwrow'+(strong?' nwstrong':'')+'"><small>'+k+'</small><b dir="ltr" style="unicode-bidi:isolate"'+(v<0?' class="out"':'')+'>'+(v<0?'−':'')+M(Math.abs(v))+'</b></div>';
 }
+let __addT=0;
 /* ---------- الرئيسية ---------- */
 function homeScreen(){
   const i=sumIn(),o=sumOut();
@@ -235,13 +246,6 @@ function proRender(){ const b=proBody(); document.body.className=hideCls();
 }
 function proPaint(){ proRender(); }
 window.render=proRender;
-document.addEventListener('pointerdown',e=>{
-  const t=e.target&&e.target.closest?e.target.closest('[data-a="add"]'):null;
-  if(!t) return;
-  if(document.querySelector('.back.on')) return;
-  e.preventDefault();
-  openAdd(t.dataset.k||'out');
-},{passive:false});
 document.addEventListener('change',e=>{
   const i=e.target; if(!i||i.type!=='file') return;
   const row=i.closest?i.closest('.pfrow'):null; if(!row) return;
@@ -263,7 +267,8 @@ document.addEventListener('click',e=>{
   if(a==='nweye'){ PRO.nwHide=!PRO.nwHide; try{localStorage.setItem('flusy.nwhide',PRO.nwHide?'1':'0')}catch(e){} proPaint(); return; }
   if(a==='netw'){ PRO.netOpen=!PRO.netOpen; try{localStorage.setItem('flusy.nw',PRO.netOpen?'1':'0')}catch(e){} proPaint(); return; }
   if(a==='filt'){ PRO.f=k; if(k==='all') PRO.fc=''; proPaint(); return; }
-  if(a==='add'){ if(document.querySelector('.back.on')) return; openAdd(el.dataset.k||'out'); return; }
+  if(a==='add'){ const now=Date.now(); if(now-__addT<400) return; __addT=now;
+    if(document.querySelector('.back.on')||document.getElementById('proback')) return; openAdd(el.dataset.k||'out'); return; }
   if(a==='gSave'){ const vals={}; document.querySelectorAll('[data-p]').forEach(inp=>{ vals[inp.dataset.p]=num(inp.value); });
     let base=vals['21']||0;
     if(!base&&vals['24']) base=Math.round(vals['24']*21/24*100)/100;
@@ -305,6 +310,7 @@ document.addEventListener('input',e=>{
 });
 /* ---------- ورقة الإضافة ---------- */
 function openAdd(kind){
+  if(document.getElementById('proback')) return;
   const t=kind==='in'?'دخل':kind==='xfer'?'تحويل':'مصروف';
   const accsL=availA().concat(assetA());
   const back=document.createElement('div'); back.className='back on'; back.id='proback';
@@ -316,13 +322,15 @@ function openAdd(kind){
     (kind==='xfer'?'<div><label>إلى حساب</label><select id="pto">'+accsL.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('')+'</select></div>':'')+
     '<div><label>التاريخ</label><input id="pdate" type="date" value="'+todayISO()+'"></div></div>'+
     '<label>صور الفاتورة (اختياري)</label><div class="pfrow"><label class="pfbtn" for="patt">اختار صور</label><span class="pflbl">مفيش صور مختارة</span><input id="patt" type="file" accept="image/*" multiple></div>'+
-    '<button class="pb" id="psave">حفظ</button><button class="pb sc" data-close="1">إلغاء</button></div>';
-  document.body.appendChild(back);
+    '<div class="pact"><button class="pb" id="psave">حفظ</button><button class="pb sc" data-close="1">إلغاء</button></div></div>';
+  back.dataset.t0=String(Date.now());
+  document.body.appendChild(back); vvSync();
   const _ps=back.querySelector('.psheet'); if(_ps) _ps.style.display='block';
   const amt=back.querySelector('#pamt');
   if(amt){ try{ amt.focus({preventScroll:true}); }catch(e){} requestAnimationFrame(()=>{ try{ amt.focus({preventScroll:true}); }catch(e){} }); }
   let cat='';
   back.addEventListener('click',e=>{
+    if(Date.now()-(+back.dataset.t0||0)<400) return;
     if(e.target.closest('[data-close]')||e.target===back){ back.remove(); return }
     const c=e.target.closest('[data-c]'); if(c){ back.querySelectorAll('[data-c]').forEach(x=>x.classList.remove('on')); c.classList.add('on'); cat=c.dataset.c; return }
     if(e.target.id==='psave'){ proSaveMove(kind,back,cat); }
@@ -631,9 +639,10 @@ function applyTheme(){
 function sheetOpen(html){
   const back=document.createElement('div'); back.className='back on'; back.id='proback';
   back.innerHTML='<div class="psheet">'+html+'</div>';
-  document.body.appendChild(back);
+  back.dataset.t0=String(Date.now());
+  document.body.appendChild(back); vvSync();
   const _ps=back.querySelector('.psheet'); if(_ps) _ps.style.display='block';
-  back.addEventListener('click',e=>{ if(e.target===back) back.remove(); });
+  back.addEventListener('click',e=>{ if(Date.now()-(+back.dataset.t0||0)<400) return; if(e.target===back) back.remove(); });
   return back;
 }
 function closeSheetEl(el){ const b=el&&el.closest?el.closest('.back'):document.getElementById('proback'); if(b) b.remove(); }
