@@ -1,7 +1,7 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
 window.__proActive=true;
-const BUILD='v16 · 20 ديسمبر 2026';
+const BUILD='v17 · 20 ديسمبر 2026';
 const PRO={period:(function(){try{return localStorage.getItem('flusy.period')||'month'}catch(e){return 'month'}})(),
   from:(function(){try{return localStorage.getItem('flusy.from')||''}catch(e){return ''}})(),
   to:(function(){try{return localStorage.getItem('flusy.to')||''}catch(e){return ''}})(),
@@ -499,9 +499,10 @@ function comScreen(id){
 
 /* ================= الحسابات وكشف الحساب ================= */
 function accEffect(m,id){
+  const a=accById(id), card=!!(a&&a.group==='card'), sign=card?-1:1;
   let e=0;
-  if(m.acc===id) e+=(m.dir==='in'?num(m.amt):-num(m.amt));
-  if(m.dir==='xfer'&&m.to===id) e+=num(m.amt);
+  if(m.acc===id) e+=(m.dir==='in'?num(m.amt):-num(m.amt))*sign;
+  if(m.dir==='xfer'&&m.to===id) e+=num(m.amt)*sign;
   return Math.round(e*100)/100;
 }
 function accMoves(id){return live(D.move).filter(m=>m.acc===id||m.to===id).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')))}
@@ -556,12 +557,12 @@ function stmtScreen(id){
     '<div class="card"><div class="big">'+M(a.bal)+'</div><small>الرصيد الحالي</small>'+
       '<div class="grid2" style="margin-top:12px"><div><small>رصيد أول المدة</small><b>'+M(open)+'</b></div>'+
       '<div><small>عدد الحركات</small><b>'+accMoves(id).length+'</b></div>'+
-      '<div><small>داخل</small><b class="in">+'+M(totalIn)+'</b></div>'+
-      '<div><small>خارج</small><b class="out">'+M(totalOut)+'</b></div></div></div>'+
+      '<div><small>'+(a.group==='card'?'زيادة المديونية':'داخل')+'</small><b class="in">+'+M(totalIn)+'</b></div>'+
+      '<div><small>'+(a.group==='card'?'السداد':'خارج')+'</small><b class="out">'+M(totalOut)+'</b></div></div></div>'+
     '<div class="card"><h3>الحركات</h3>'+(lines.length?lines.map(l=>'<div class="row" style="cursor:default"><div class="ic">'+pic(l.m.dir==='in'?'down':l.m.dir==='xfer'?'swap':'up',16)+'</div><div><b>'+esc(l.m.name||'حركة')+'</b><small>'+dLabel(l.m.date)+'</small></div><div style="text-align:left"><b style="direction:ltr;unicode-bidi:isolate" class="'+(accEffect(l.m,id)>=0?'in':'out')+'">'+(accEffect(l.m,id)>=0?'+':'−')+M(Math.abs(accEffect(l.m,id)))+'</b><small>'+M(l.bal)+'</small></div></div>').join(''):'<div class="empty">مفيش حركات على الحساب</div>')+'</div>'+
-    '<div class="card"><h3>المطابقة مع البنك</h3><label>الرصيد اللي في البنك دلوقتي</label><input id="bankbal" inputmode="decimal" placeholder="'+nf(a.bal)+'">'+
-      '<div id="bankdiff" class="note">اكتب الرصيد عشان يوريك الفرق</div>'+
-      '<button class="pb" data-a="recon" data-id="'+id+'">ظبط الرصيد على البنك</button></div>';
+    '<div class="card"><h3>'+(a.group==='card'?'مطابقة المديونية':'المطابقة مع البنك')+'</h3><label>'+(a.group==='card'?'المديونية اللي على الفيزا دلوقتي':'الرصيد اللي في البنك دلوقتي')+'</label><input id="bankbal" inputmode="decimal" placeholder="'+nf(a.bal)+'">'+
+      '<div id="bankdiff" class="note">اكتب الرقم عشان يوريك الفرق</div>'+
+      '<button class="pb" data-a="recon" data-id="'+id+'">'+(a.group==='card'?'ظبط المديونية':'ظبط الرصيد على البنك')+'</button></div>';
 }
 
 /* ================= التقرير والميزانيات ================= */
