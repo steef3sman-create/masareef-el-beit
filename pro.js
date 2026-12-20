@@ -39,10 +39,13 @@ function mvRow(t,small){
   const c=t.dir==='in'?'in':(t.dir==='xfer'?'tr':'out');
   const sign=t.dir==='in'?'+':(t.dir==='xfer'?'':'−');
   const ic=pic(t.dir==='in'?'down':(t.dir==='xfer'?'swap':'up'),18);
-  const party=t.dir==='xfer'?(accById(t.acc)||{}).name+' ← '+(accById(t.to)||{}).name:(accById(t.acc)||{}).name||'';
+  let party='';
+  if(t.dir==='xfer'){ const a1=(accById(t.acc)||{}).name, a2=(accById(t.to)||{}).name;
+    party=a1&&a2?a1+' ← '+a2:(a1?('من بره ← '+a1):(a2?('← '+a2):'تحويل')); }
+  else party=(accById(t.acc)||{}).name||'';
   return '<div class="row" data-a="ed" data-id="'+t.id+'"><div class="ic">'+ic+'</div><div><b>'+(t.name||'حركة')+'</b>'+
     '<small>'+(party||'')+(t.cat?' · '+t.cat:'')+(t.att&&t.att.length?' · 📎'+t.att.length:'')+'</small></div>'+
-    '<b class="'+c+'">'+sign+M(t.amt)+'</b></div>';
+    '<b class="'+c+'" style="direction:ltr;unicode-bidi:isolate">'+sign+M(t.amt)+'</b></div>';
 }
 
 /* ---------- أيقونات (طقم واحد، SVG) ---------- */
@@ -168,7 +171,7 @@ function balanceScreen(){
     rest.map(a=>row(a.name,num(a.bal),a)).join('')+'</div>'+
     '<div class="card"><div class="row" style="cursor:default"><div><b>السيولة المتاحة</b><small>المحفظة + CIB + فودافون</small></div><b class="in">'+M(liq)+'</b></div>'+
     '<div class="row" style="cursor:default"><div><b>الإجمالي كاش</b></div><b>'+M(cash)+'</b></div>'+
-    (ow?'<div class="row" style="cursor:default"><div><b>الصافي بعد خصم الفيزا</b></div><b>'+M(net)+'</b></div>':'')+'</div>'+
+    '<div class="row" style="cursor:default"><div><b>الصافي بعد خصم الفيزا</b>'+(ow?'':'<small>مفيش مديونية على الفيزا</small>')+'</div><b>'+M(net)+'</b></div></div>'+
     '<small style="display:block;padding:0 4px">الفيزا بتظهر بس لما يكون عليها مديونية.</small>';
 }
 /* ---------- المزيد ---------- */
@@ -467,7 +470,7 @@ function stmtScreen(id){
       '<div><small>عدد الحركات</small><b>'+accMoves(id).length+'</b></div>'+
       '<div><small>داخل</small><b class="in">+'+M(totalIn)+'</b></div>'+
       '<div><small>خارج</small><b class="out">'+M(totalOut)+'</b></div></div></div>'+
-    '<div class="card"><h3>الحركات</h3>'+(lines.length?lines.map(l=>'<div class="row" style="cursor:default"><div class="ic">'+pic(l.m.dir==='in'?'down':l.m.dir==='xfer'?'swap':'up',16)+'</div><div><b>'+esc(l.m.name||'حركة')+'</b><small>'+dLabel(l.m.date)+'</small></div><div style="text-align:left"><b class="'+(accEffect(l.m,id)>=0?'in':'out')+'">'+(accEffect(l.m,id)>=0?'+':'−')+M(Math.abs(accEffect(l.m,id)))+'</b><small>'+M(l.bal)+'</small></div></div>').join(''):'<div class="empty">مفيش حركات على الحساب</div>')+'</div>'+
+    '<div class="card"><h3>الحركات</h3>'+(lines.length?lines.map(l=>'<div class="row" style="cursor:default"><div class="ic">'+pic(l.m.dir==='in'?'down':l.m.dir==='xfer'?'swap':'up',16)+'</div><div><b>'+esc(l.m.name||'حركة')+'</b><small>'+dLabel(l.m.date)+'</small></div><div style="text-align:left"><b style="direction:ltr;unicode-bidi:isolate" class="'+(accEffect(l.m,id)>=0?'in':'out')+'">'+(accEffect(l.m,id)>=0?'+':'−')+M(Math.abs(accEffect(l.m,id)))+'</b><small>'+M(l.bal)+'</small></div></div>').join(''):'<div class="empty">مفيش حركات على الحساب</div>')+'</div>'+
     '<div class="card"><h3>المطابقة مع البنك</h3><label>الرصيد اللي في البنك دلوقتي</label><input id="bankbal" inputmode="decimal" placeholder="'+nf(a.bal)+'">'+
       '<div id="bankdiff" class="note">اكتب الرصيد عشان يوريك الفرق</div>'+
       '<button class="pb" data-a="recon" data-id="'+id+'">ظبط الرصيد على البنك</button></div>';
