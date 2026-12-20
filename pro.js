@@ -1,7 +1,7 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
 window.__proActive=true;
-const BUILD='v11 · 20 ديسمبر 2026';
+const BUILD='v12 · 20 ديسمبر 2026';
 const PRO={period:(function(){try{return localStorage.getItem('flusy.period')||'month'}catch(e){return 'month'}})(),
   from:(function(){try{return localStorage.getItem('flusy.from')||''}catch(e){return ''}})(),
   to:(function(){try{return localStorage.getItem('flusy.to')||''}catch(e){return ''}})(),
@@ -227,7 +227,7 @@ const PRO_MORETAB=['balance','accounts','more','budgets','goals','recurring','ca
 function proBody(){
   const rt=proRoute(), fn=PRO_ROUTES[rt.name]||homeScreen;
   const nav=PRO_MORETAB.indexOf(rt.name)>=0?'more':rt.name;
-  return {html:fn(rt.param)+proNav(nav), name:rt.name};
+  return {html:fn(rt.param)+'<div class="navspace"></div>'+proNav(nav), name:rt.name};
 }
 function proRender(){ const b=proBody(); document.body.className=hideCls();
   document.body.innerHTML=b.html; document.body.setAttribute('data-screen',b.name);
