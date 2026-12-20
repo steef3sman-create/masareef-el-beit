@@ -1,7 +1,7 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
 window.__proActive=true;
-const BUILD='v14 · 20 ديسمبر 2026';
+const BUILD='v15 · 20 ديسمبر 2026';
 const PRO={period:(function(){try{return localStorage.getItem('flusy.period')||'month'}catch(e){return 'month'}})(),
   from:(function(){try{return localStorage.getItem('flusy.from')||''}catch(e){return ''}})(),
   to:(function(){try{return localStorage.getItem('flusy.to')||''}catch(e){return ''}})(),
@@ -90,7 +90,7 @@ const PIC={
  info:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01',
  lock:'M6 11h12v10H6zM9 11V8a3 3 0 0 1 6 0v3',
  moon:'M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10z',
- save:'M5 3h11l3 3v15H5zM8 3v6h8V3M8 14h8',
+ pen:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',save:'M5 3h11l3 3v15H5zM8 3v6h8V3M8 14h8',
  back:'M15 6l-6 6 6 6',
  search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
  bell:'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0',
@@ -290,6 +290,8 @@ document.addEventListener('click',e=>{
   if(a==='exp'){ exportJSON(); return; }
   if(a==='themeSet'){ localStorage.setItem('flusy.theme',k); applyTheme(); proPaint(); return; }
   if(a==='acc'){ location.hash='#/stmt/'+el.dataset.id; proRender(); return; }
+  if(a==='accNew'){ accSheet(); return; }
+  if(a==='accEdit'){ accSheet(accById(el.dataset.id)); return; }
   if(a==='ed'){ moveSheet(el.dataset.id); return; }
   if(a==='lock'){ lockSheet(); return; }
   if(a==='goalAdd'){ goalSheet(); return; }
@@ -312,15 +314,20 @@ document.addEventListener('input',e=>{
 function openAdd(kind){
   if(document.getElementById('proback')) return;
   const t=kind==='in'?'دخل':kind==='xfer'?'تحويل':'مصروف';
-  const accsL=availA().concat(assetA());
+  const accsL=availA().concat(assetA()).concat(cardsAcc());
+  const accLabel=a=>{ let t=esc(a.name);
+    if(a.group==='card'){ const lim=num(a.limit); t+=' — '+(lim>0?('المتاح '+nf(Math.round((lim-num(a.bal))*100)/100)):('مديونية '+nf(num(a.bal)))); }
+    return t; };
+  const accOpts=list=>list.map(a=>'<option value="'+a.id+'">'+accLabel(a)+'</option>').join('');
+  const noCards=(kind!=='in'&&!cardsAcc().length)?'<div class="note" style="margin:-4px 0 8px">مفيش فيزا مسجّلة. ضيفها من «الحسابات» ← «حساب جديد» واختار النوع «فيزا مشتريات».</div>':'';
   const back=document.createElement('div'); back.className='back on'; back.id='proback';
   back.innerHTML='<div class="psheet"><h3>'+t+' جديد</h3>'+
     '<label>المبلغ</label><input id="pamt" inputmode="decimal" placeholder="0" autofocus>'+
     '<label>البيان</label><input id="pname" placeholder="'+(kind==='in'?'مثلاً المرتب':'مثلاً أكل')+'">'+
     (kind==='out'?'<label>التصنيف</label><div class="chips">'+(catNames()).map(c=>'<i data-c="'+esc(c)+'">'+esc(c)+'</i>').join('')+'</div>':'')+
-    '<div class="f2"><div><label>'+(kind==='xfer'?'من حساب':'الحساب')+'</label><select id="pacc">'+accsL.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('')+'</select></div>'+
-    (kind==='xfer'?'<div><label>إلى حساب</label><select id="pto">'+accsL.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('')+'</select></div>':'')+
-    '<div><label>التاريخ</label><input id="pdate" type="date" value="'+todayISO()+'"></div></div>'+
+    '<div class="f2"><div><label>'+(kind==='xfer'?'من حساب':'الحساب')+'</label><select id="pacc">'+accOpts(accsL)+'</select></div>'+
+    (kind==='xfer'?'<div><label>إلى حساب</label><select id="pto">'+accOpts(accsL)+'</select></div>':'')+
+    '<div><label>التاريخ</label><input id="pdate" type="date" value="'+todayISO()+'"></div></div>'+noCards+
     '<label>صور الفاتورة (اختياري)</label><div class="pfrow"><label class="pfbtn" for="patt">اختار صور</label><span class="pflbl">مفيش صور مختارة</span><input id="patt" type="file" accept="image/*" multiple></div>'+
     '<div class="pact"><button class="pb" id="psave">حفظ</button><button class="pb sc" data-close="1">إلغاء</button></div></div>';
   back.dataset.t0=String(Date.now());
@@ -349,8 +356,11 @@ function proSaveMove(kind,back,cat){
   if(kind==='xfer') rec.to=to;
   D.move.push(rec);
   const a=accById(acc), t2=kind==='xfer'?accById(to):null;
-  if(a) a.bal=Math.round((num(a.bal)+(kind==='in'?amt:-amt))*100)/100;
-  if(t2) t2.bal=Math.round((num(t2.bal)+amt)*100)/100;
+  if(a){ const card=a.group==='card';
+    const d=kind==='in'?(card?-amt:amt):(card?amt:-amt);
+    a.bal=Math.round((num(a.bal)+d)*100)/100; }
+  if(t2){ const cardT=t2.group==='card';
+    t2.bal=Math.round((num(t2.bal)+(cardT?-amt:amt))*100)/100; }
   v3log((kind==='in'?'أضاف دخل':kind==='xfer'?'تحويل':'أضاف مصروف')+' '+nf(amt));
   const fi=back.querySelector('#patt');
   const files=fi&&fi.files?Array.from(fi.files):[];
@@ -494,10 +504,36 @@ function accOpening(id){
   return Math.round((num(a.bal)-net)*100)/100;
 }
 function accountsScreen(){
-  const grp=(t,arr)=>arr.length?'<div class="card"><h3>'+t+'</h3>'+arr.map(a=>'<div class="row" data-a="go" data-k="stmt/'+a.id+'"><div class="ic">'+pic(a.group==='card'?'card':a.group==='asset'?'safe':'wallet',18)+'</div><div><b>'+esc(a.name)+'</b><small>'+esc(kindName(a.kind))+'</small></div><b>'+M(a.bal)+'</b></div>').join('')+'</div>':'';
-  return '<div class="top"><button class="ib" data-a="back">‹</button><h1>الحسابات</h1><span style="width:40px"></span></div>'+
+  const sub=a=>a.group==='card'?('مديونية'+(num(a.limit)>0?' · المتاح '+nf(Math.round((num(a.limit)-num(a.bal))*100)/100):'')):esc(kindName(a.kind));
+  const grp=(t,arr)=>arr.length?'<div class="card"><h3>'+t+'</h3>'+arr.map(a=>'<div class="row" data-a="go" data-k="stmt/'+a.id+'"><div class="ic">'+pic(a.group==='card'?'card':a.group==='asset'?'safe':'wallet',18)+'</div><div><b>'+esc(a.name)+'</b><small>'+sub(a)+'</small></div><b>'+M(a.bal)+'</b></div>').join('')+'</div>':'';
+  return '<div class="top"><button class="ib" data-a="back">‹</button><h1>الحسابات</h1><button class="ib" data-a="accNew">'+pic('plus',18)+'</button></div>'+
     grp('متاح',availA())+grp('أصول',assetA())+grp('فيزا (التزام)',cardsAcc())+
-    '<div class="note">اضغط على أي حساب يفتح كشف الحساب.</div>';
+    '<div class="note">اضغط على أي حساب يفتح كشف الحساب. الزائد فوق يضيف حساب جديد.</div>';
+}
+function accSheet(a){
+  const isNew=!a; a=a||{id:'',name:'',bal:'',group:'avail',kind:'bank',limit:''};
+  const b=sheetOpen('<h3>'+(isNew?'حساب جديد':'تعديل حساب')+'</h3>'+
+    '<label>الاسم</label><input id="an" value="'+esc(a.name||'')+'" placeholder="مثلاً فيزا مشتريات 5899">'+
+    '<label>النوع</label><select id="ag">'+
+      '<option value="avail">سيولة (متاح)</option><option value="asset">أصل مش سايل</option><option value="card">فيزا مشتريات (التزام)</option></select>'+
+    '<div class="f2"><div><label id="abl">الرصيد الحالي</label><input id="ab" inputmode="decimal" value="'+(a.bal===''?'':a.bal)+'"></div>'+
+      '<div id="alw" style="display:none"><label>حد الائتمان</label><input id="al" inputmode="decimal" value="'+(a.limit||'')+'"></div></div>'+
+    '<div class="note" id="anote" style="display:none">اكتب المديونية الحالية على الفيزا (اللي عليها دلوقتي) وحد الائتمان.</div>'+
+    '<div class="pact"><button class="pb" id="asave">حفظ</button><button class="pb sc" data-close="1">إلغاء</button></div>');
+  const sel=b.querySelector('#ag'); if(sel) sel.value=a.group||'avail';
+  const sync=()=>{ const card=sel.value==='card';
+    const w=b.querySelector('#alw'), l=b.querySelector('#abl'), n=b.querySelector('#anote');
+    if(w) w.style.display=card?'':'none'; if(n) n.style.display=card?'':'none';
+    if(l) l.textContent=card?'المديونية الحالية':'الرصيد الحالي'; };
+  if(sel) sel.addEventListener('change',sync); sync();
+  b.addEventListener('click',e=>{
+    if(e.target.id!=='asave') return;
+    const name=(b.querySelector('#an').value||'').trim(); if(!name){ b.querySelector('#an').classList.add('bad'); return }
+    const g=sel.value, bal=num(b.querySelector('#ab').value), lim=num(b.querySelector('#al').value);
+    if(isNew){ D.acc.push({id:uid(),name:name,bal:bal,kind:g==='card'?'card':(g==='asset'?'cash':'bank'),group:g,limit:g==='card'?lim:undefined,upd:todayISO()}); v3log('أضاف حساب '+name); }
+    else { const t=accById(a.id); if(t){ t.name=name; t.group=g; t.bal=bal; if(g==='card') t.limit=lim; t.kind=g==='card'?'card':(g==='asset'?'cash':'bank'); t.upd=todayISO(); v3log('عدّل حساب '+name); } }
+    save(); b.remove(); buzz(); proPaint(); toast('اتحفظ');
+  });
 }
 function stmtScreen(id){
   const a=accById(id);
@@ -509,7 +545,7 @@ function stmtScreen(id){
   let bal=open; const lines=accMoves(id).map(m=>{bal=Math.round((bal+accEffect(m,id))*100)/100;return {m:m,bal:bal}}).reverse();
   const totalIn=Math.round(accMoves(id).filter(m=>accEffect(m,id)>0).reduce((s,m)=>s+accEffect(m,id),0)*100)/100;
   const totalOut=Math.round(accMoves(id).filter(m=>accEffect(m,id)<0).reduce((s,m)=>s+accEffect(m,id),0)*100)/100;
-  return '<div class="top"><button class="ib" data-a="back">‹</button><h1>'+esc(a.name)+'</h1><button class="ib" data-a="copy" data-id="'+id+'">'+pic('save',17)+'</button></div>'+
+  return '<div class="top"><button class="ib" data-a="back">‹</button><h1>'+esc(a.name)+'</h1><div style="display:flex;gap:8px"><button class="ib" data-a="accEdit" data-id="'+id+'">'+pic('pen',17)+'</button><button class="ib" data-a="copy" data-id="'+id+'">'+pic('save',17)+'</button></div></div>'+
     '<div class="card"><div class="big">'+M(a.bal)+'</div><small>الرصيد الحالي</small>'+
       '<div class="grid2" style="margin-top:12px"><div><small>رصيد أول المدة</small><b>'+M(open)+'</b></div>'+
       '<div><small>عدد الحركات</small><b>'+accMoves(id).length+'</b></div>'+
