@@ -231,7 +231,7 @@ function v3Accounts(){
   const av=availAccs(), as=assetAccs();
   const row=a=>'<div class="li" data-act="accEdit" data-id="'+a.id+'">'+
     '<div class="ic" style="background:'+(a.group==='asset'?'var(--goldsoft)':'var(--greensoft)')+';color:'+(a.group==='asset'?'var(--gold)':'var(--in)')+'">'+svg(a.kind==='cash'?'wallet':'card',17)+'</div>'+
-    '<div><div class="nm">'+esc(a.name||'حساب')+'</div><div class="sb"><span>'+esc(kindName(a.kind))+' · اضغط للمطابقة</span></div></div>'+
+    '<div><div class="nm">'+esc(a.name||'حساب')+'</div><div class="sb"><span>'+(a.group==='card'?'فيزا مشتريات (التزام)':'')+(a.group==='card'?' · ':'')+'اضغط للمطابقة</span></div></div>'+
     '<span class="amt money">'+nf(a.bal)+'</span></div>';
   const html=`
   <div class="pot"><div class="ph"><span>السيولة المتاحة</span><span class="tag">${av.length} حسابات</span></div>
