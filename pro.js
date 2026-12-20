@@ -1,7 +1,10 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
 window.__proActive=true;
-const PRO={period:'month', hide:false, q:'', f:'all', fc:'', tab:'home',
+const PRO={period:(function(){try{return localStorage.getItem('flusy.period')||'month'}catch(e){return 'month'}})(),
+  from:(function(){try{return localStorage.getItem('flusy.from')||''}catch(e){return ''}})(),
+  to:(function(){try{return localStorage.getItem('flusy.to')||''}catch(e){return ''}})(),
+  hide:false, q:'', f:'all', fc:'', tab:'home',
   netOpen:(function(){try{return localStorage.getItem('flusy.nw')==='1'}catch(e){return false}})(),
   nwHide:(function(){try{return localStorage.getItem('flusy.nwhide')==='1'}catch(e){return false}})()};
 const COL=['#5B4BFF','#EC4899','#10B981','#F59E0B','#0EA5E9','#8B5CF6','#F43F5E','#14B8A6','#94A3B8'];
@@ -22,7 +25,7 @@ function pRange(){
   if(PRO.period==='cycle'){const day=num(D.settings.payDay)||1;const y=t.getFullYear(),m=t.getMonth();
     const start=(t.getDate()>=day)?new Date(y,m,day):new Date(y,m-1,day);
     const end=new Date(start.getFullYear(),start.getMonth()+1,day-1);return [iso(start),iso(end)]}
-  if(PRO.period==='custom'){return [PRO.from||iso(t),PRO.to||iso(t)]}
+  if(PRO.period==='custom'){ const a2=PRO.from||iso(new Date(t.getFullYear(),t.getMonth(),1)), b2=PRO.to||iso(t); return a2<=b2?[a2,b2]:[b2,a2] }
   const a=new Date(t.getFullYear(),t.getMonth(),1),b=new Date(t.getFullYear(),t.getMonth()+1,0);return [iso(a),iso(b)];
 }
 const inR=m=>{const d=String(m.date||'').slice(0,10),r=pRange();return d>=r[0]&&d<=r[1]};
@@ -32,8 +35,12 @@ const sumOut=()=>Math.round(txIn().filter(m=>m.dir==='out'&&!m.pass).reduce((s,m
 function spendBy(){const o={};txIn().filter(m=>m.dir==='out'&&!m.pass).forEach(m=>{const c=m.cat||'أخرى';o[c]=(o[c]||0)+num(m.amt)});return o}
 function pName(){return PRO.period==='day'?'النهارده':PRO.period==='week'?'الأسبوع':PRO.period==='year'?'السنة':PRO.period==='cycle'?'الدورة':PRO.period==='custom'?'مخصص':'الشهر'}
 function perT(){
-  const opt=[['day','يوم'],['week','أسبوع'],['month','شهر'],['cycle','دورة'],['year','سنة']];
-  return '<div class="seg">'+opt.map(([k,l])=>'<b data-a="per" data-k="'+k+'" class="'+(PRO.period===k?'on':'')+'">'+l+'</b>').join('')+'</div>';
+  const opt=[['day','يوم'],['week','أسبوع'],['month','شهر'],['cycle','دورة'],['year','سنة'],['custom','مخصص']];
+  return '<div class="seg">'+opt.map(([k,l])=>'<b data-a="per" data-k="'+k+'" class="'+(PRO.period===k?'on':'')+'">'+l+'</b>').join('')+'</div>'+
+    (PRO.period==='custom'?'<div class="card" style="padding:12px"><div class="grid2" style="margin:0">'+
+      '<div><small>من</small><input id="cfrom" type="date" value="'+(PRO.from||pRange()[0])+'"></div>'+
+      '<div><small>إلى</small><input id="cto" type="date" value="'+(PRO.to||pRange()[1])+'"></div></div>'+
+      '<div class="note">الفترة: '+(PRO.from?dLabel(PRO.from):'')+' ← '+(PRO.to?dLabel(PRO.to):'')+'</div></div>':'');
 }
 function hideCls(){return PRO.hide?'privacy':''}
 function mvRow(t,small){
@@ -232,7 +239,10 @@ document.addEventListener('click',e=>{
   if(a==='tab'){ location.hash='#/'+k; proRender(); return; }
   if(a==='go'){ if(el.dataset.f) PRO.f=el.dataset.f; if(el.dataset.c) PRO.fc=el.dataset.c; location.hash='#/'+k; proRender(); return; }
   if(a==='back'){ history.back(); return; }
-  if(a==='per'){ PRO.period=k; proPaint(); return; }
+  if(a==='per'){ PRO.period=k; try{localStorage.setItem('flusy.period',k)}catch(e){}
+    if(k==='custom'&&(!PRO.from||!PRO.to)){ const r=pRange(); PRO.from=PRO.from||r[0]; PRO.to=PRO.to||r[1];
+      try{localStorage.setItem('flusy.from',PRO.from);localStorage.setItem('flusy.to',PRO.to)}catch(e){} }
+    proPaint(); return; }
   if(a==='hide'){ PRO.hide=!PRO.hide; proPaint(); return; }
   if(a==='nweye'){ PRO.nwHide=!PRO.nwHide; try{localStorage.setItem('flusy.nwhide',PRO.nwHide?'1':'0')}catch(e){} proPaint(); return; }
   if(a==='netw'){ PRO.netOpen=!PRO.netOpen; try{localStorage.setItem('flusy.nw',PRO.netOpen?'1':'0')}catch(e){} proPaint(); return; }
@@ -266,6 +276,11 @@ document.addEventListener('click',e=>{
   if(a==='catAdd'){ catSheet(); return; }
 });
 document.addEventListener('input',e=>{
+  if(e.target&&(e.target.id==='cfrom'||e.target.id==='cto')){
+    if(e.target.id==='cfrom'){ PRO.from=e.target.value; try{localStorage.setItem('flusy.from',PRO.from)}catch(err){} }
+    else { PRO.to=e.target.value; try{localStorage.setItem('flusy.to',PRO.to)}catch(err){} }
+    return;
+  }
   if(e.target&&e.target.id==='bankbal'){ const el=e.target.closest('[data-screen]')||document.body; const btn=document.querySelector('[data-a="recon"]');
     const id=btn?btn.dataset.id:''; const a=accById(id); if(!a) return;
     const d=Math.round((num(e.target.value)-num(a.bal))*100)/100; const box=document.getElementById('bankdiff');
@@ -893,6 +908,9 @@ function countUpAll(){
   });
 }
 window.__proAfter=function(){ countUpAll(); syncThemeColor(); };
+/* تحديث الشاشة لما التطبيق يرجع للأمام — عشان الأرقام ما تفضلش قديمة بعد إضافة حركة */
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&window.__proActive){ try{ proRender(); }catch(e){} } });
+window.addEventListener('pageshow',()=>{ if(window.__proActive){ try{ proRender(); }catch(e){} } });
 function splash(){
   if(sessionStorage.getItem('flusy.splash')==='1') return;
   sessionStorage.setItem('flusy.splash','1');
