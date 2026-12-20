@@ -176,22 +176,22 @@ function balanceScreen(){
 }
 /* ---------- المزيد ---------- */
 function moreScreen(){
-  const item=(icon,t,s,a)=>'<div class="row" data-a="go" data-k="'+a+'"><div class="ic">'+icon+'</div><div><b>'+t+'</b><small>'+s+'</small></div><small>‹</small></div>';
+  const item=(icon,t,s,a)=>'<div class="row" data-a="go" data-k="'+a+'"><div class="ic">'+pic(icon,19)+'</div><div><b>'+t+'</b><small>'+s+'</small></div><small>‹</small></div>';
   return '<h1 style="margin-bottom:12px">المزيد</h1><div class="card">'+
-    item('🏦','الحسابات','سيولة · أصول · فيزا','accounts')+
-    item('💧','رصيدي','بالترتيب اللي بتطلبه','balance')+
-    item('🎯','الميزانيات',(D.budgets||[]).length+' ميزانية','budgets')+
-    item('📆','الالتزامات والأقساط',(D.oblig||[]).length+' التزام','coms')+
-    item('🏁','الأهداف',(D.goals||[]).length+' هدف','goals')+
-    item('🔁','المتكرر والتذكيرات',(D.recurring||[]).length+' متكرر','recurring')+
-    item('🏷️','التصنيفات',(D.cats||[]).length+' تصنيف','cats')+
-    item('📊','سجل التعديلات',(D.audit||[]).length+' سطر','audit')+'</div>'+
+    item('card','الحسابات','سيولة · أصول · فيزا','accounts')+
+    item('wallet','رصيدي','بالترتيب اللي بتطلبه','balance')+
+    item('target','الميزانيات',(D.budgets||[]).length+' ميزانية','budgets')+
+    item('cal','الالتزامات والأقساط',(D.oblig||[]).length+' التزام','coms')+
+    item('flag','الأهداف',(D.goals||[]).length+' هدف','goals')+
+    item('repeat','المتكرر والتذكيرات',(D.recurring||[]).length+' متكرر','recurring')+
+    item('tag','التصنيفات',catsList().length+' تصنيف','cats')+
+    item('history','سجل التعديلات',(D.audit||[]).length+' سطر','audit')+'</div>'+
     '<div class="card">'+
-    item('🌙','المظهر','فاتح · داكن · تلقائي','theme')+
-    item('🙈','إخفاء الأرقام',PRO.hide?'مفعّل':'مقفول','hide')+
-    item('🔒','قفل التطبيق','بصمة أو PIN','lock')+
-    item('💾','النسخة الاحتياطية','تصدير واستعادة','backup')+
-    item('ℹ️','عن التطبيق','فلوسي برو · تصميم eng.mostafa osman','about')+'</div>';
+    item('moon','المظهر','فاتح · داكن · تلقائي','theme')+
+    item('eye','إخفاء الأرقام',PRO.hide?'مفعّل':'مقفول','hide')+
+    item('lock','قفل التطبيق','رقم سري ٤ أرقام','lock')+
+    item('save','النسخة الاحتياطية','تصدير واستعادة','backup')+
+    item('info','عن التطبيق','فلوسي برو · تصميم eng.mostafa osman','about')+'</div>';
 }
 /* ---------- الشل ---------- */
 const PRO_ROUTES={home:homeScreen,moves:movesScreen,balance:balanceScreen,more:moreScreen,
@@ -283,7 +283,8 @@ function openAdd(kind){
     '<label>صور الفاتورة (اختياري)</label><input id="patt" type="file" accept="image/*" multiple>'+
     '<button class="pb" id="psave">حفظ</button><button class="pb sc" data-close="1">إلغاء</button></div>';
   document.body.appendChild(back);
-  setTimeout(()=>{ const f=back.querySelector('#pamt'); if(f) f.focus(); },180);
+  const amt=back.querySelector('#pamt');
+  if(amt){ try{ amt.focus({preventScroll:true}); }catch(e){} requestAnimationFrame(()=>{ try{ amt.focus({preventScroll:true}); }catch(e){} }); }
   let cat='';
   back.addEventListener('click',e=>{
     if(e.target.closest('[data-close]')||e.target===back){ back.remove(); return }
@@ -579,10 +580,15 @@ function themeScreen(){
   return '<div class="top"><button class="ib" data-a="back">‹</button><h1>المظهر</h1><span style="width:40px"></span></div>'+
     '<div class="card">'+opt('auto','تلقائي','زي إعدادات الموبايل')+opt('light','فاتح','')+opt('dark','داكن','')+'</div>';
 }
+function syncThemeColor(){
+  try{ const m=document.querySelector('meta[name=theme-color]'); const bg=getComputedStyle(document.body).backgroundColor||'#F4F5FB';
+    if(m&&bg&&bg!=='rgba(0, 0, 0, 0)') m.setAttribute('content',bg); }catch(e){}
+}
 function applyTheme(){
   const t=localStorage.getItem('flusy.theme')||'auto';
   const dark=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  setTimeout(syncThemeColor,0);
 }
 
 /* ================= الأوراق (إضافة/تعديل) ================= */
@@ -882,7 +888,7 @@ function countUpAll(){
     requestAnimationFrame(step);
   });
 }
-window.__proAfter=function(){ countUpAll(); };
+window.__proAfter=function(){ countUpAll(); syncThemeColor(); };
 function splash(){
   if(sessionStorage.getItem('flusy.splash')==='1') return;
   sessionStorage.setItem('flusy.splash','1');
