@@ -1,7 +1,7 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
 window.__proActive=true;
-const BUILD='v9 · 20 ديسمبر 2026';
+const BUILD='v11 · 20 ديسمبر 2026';
 const PRO={period:(function(){try{return localStorage.getItem('flusy.period')||'month'}catch(e){return 'month'}})(),
   from:(function(){try{return localStorage.getItem('flusy.from')||''}catch(e){return ''}})(),
   to:(function(){try{return localStorage.getItem('flusy.to')||''}catch(e){return ''}})(),
@@ -242,6 +242,13 @@ document.addEventListener('pointerdown',e=>{
   e.preventDefault();
   openAdd(t.dataset.k||'out');
 },{passive:false});
+document.addEventListener('change',e=>{
+  const i=e.target; if(!i||i.type!=='file') return;
+  const row=i.closest?i.closest('.pfrow'):null; if(!row) return;
+  const lbl=row.querySelector('.pflbl'); if(!lbl) return;
+  const n=i.files?i.files.length:0, one=(i.accept||'').indexOf('json')>=0;
+  lbl.textContent=n?(one?'ملف واحد مختار':n===1?'صورة واحدة':n===2?'صورتين':n+' صور'):(one?'مفيش ملف مختار':'مفيش صور مختارة');
+},true);
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]'); if(!el) return;
   const a=el.dataset.a,k=el.dataset.k;
@@ -305,10 +312,10 @@ function openAdd(kind){
     '<label>المبلغ</label><input id="pamt" inputmode="decimal" placeholder="0" autofocus>'+
     '<label>البيان</label><input id="pname" placeholder="'+(kind==='in'?'مثلاً المرتب':'مثلاً أكل')+'">'+
     (kind==='out'?'<label>التصنيف</label><div class="chips">'+(catNames()).map(c=>'<i data-c="'+esc(c)+'">'+esc(c)+'</i>').join('')+'</div>':'')+
-    '<label>'+(kind==='xfer'?'من حساب':'الحساب')+'</label><select id="pacc">'+accsL.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('')+'</select>'+
-    (kind==='xfer'?'<label>إلى حساب</label><select id="pto">'+accsL.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('')+'</select>':'')+
-    '<label>التاريخ</label><input id="pdate" type="date" value="'+todayISO()+'">'+
-    '<label>صور الفاتورة (اختياري)</label><input id="patt" type="file" accept="image/*" multiple>'+
+    '<div class="f2"><div><label>'+(kind==='xfer'?'من حساب':'الحساب')+'</label><select id="pacc">'+accsL.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('')+'</select></div>'+
+    (kind==='xfer'?'<div><label>إلى حساب</label><select id="pto">'+accsL.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('')+'</select></div>':'')+
+    '<div><label>التاريخ</label><input id="pdate" type="date" value="'+todayISO()+'"></div></div>'+
+    '<label>صور الفاتورة (اختياري)</label><div class="pfrow"><label class="pfbtn" for="patt">اختار صور</label><span class="pflbl">مفيش صور مختارة</span><input id="patt" type="file" accept="image/*" multiple></div>'+
     '<button class="pb" id="psave">حفظ</button><button class="pb sc" data-close="1">إلغاء</button></div>';
   document.body.appendChild(back);
   const _ps=back.querySelector('.psheet'); if(_ps) _ps.style.display='block';
@@ -591,7 +598,7 @@ function auditScreen(){
 function backupScreen(){
   return '<div class="top"><button class="ib" data-a="back">‹</button><h1>النسخة الاحتياطية</h1><span style="width:40px"></span></div>'+
     '<div class="card"><h3>تصدير</h3><small>بتنزّل ملف فيه كل بياناتك على جهازك.</small><button class="pb" data-a="exp" style="margin-top:10px">نزّل نسخة</button></div>'+
-    '<div class="card"><h3>استعادة</h3><small>اختار ملف النسخة الاحتياطية.</small><input type="file" id="impfile" accept=".json" style="margin-top:10px"></div>';
+    '<div class="card"><h3>استعادة</h3><small>اختار ملف النسخة الاحتياطية.</small><div class="pfrow" style="margin-top:10px"><label class="pfbtn" for="impfile">اختار ملف</label><span class="pflbl">مفيش ملف مختار</span><input id="impfile" type="file" accept=".json"></div></div>';
 }
 function aboutScreen(){
   return '<div class="top"><button class="ib" data-a="back">‹</button><h1>عن التطبيق</h1><span style="width:40px"></span></div>'+
