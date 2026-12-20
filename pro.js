@@ -1,6 +1,7 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
 window.__proActive=true;
+const BUILD='v8 · 20 ديسمبر 2026';
 const PRO={period:(function(){try{return localStorage.getItem('flusy.period')||'month'}catch(e){return 'month'}})(),
   from:(function(){try{return localStorage.getItem('flusy.from')||''}catch(e){return ''}})(),
   to:(function(){try{return localStorage.getItem('flusy.to')||''}catch(e){return ''}})(),
@@ -201,7 +202,8 @@ function moreScreen(){
     item('eye','إخفاء الأرقام',PRO.hide?'مفعّل':'مقفول','hide')+
     item('lock','قفل التطبيق','رقم سري ٤ أرقام','lock')+
     item('save','النسخة الاحتياطية','تصدير واستعادة','backup')+
-    item('info','عن التطبيق','فلوسي برو · تصميم eng.mostafa osman','about')+'</div>';
+    item('info','عن التطبيق','فلوسي برو · تصميم eng.mostafa osman','about')+'</div>'+
+    '<div style="text-align:center;color:var(--mut);font-size:11.5px;padding:6px 0 2px">فلوسي برو · '+BUILD+'</div>';
 }
 /* ---------- الشل ---------- */
 const PRO_ROUTES={home:homeScreen,moves:movesScreen,balance:balanceScreen,more:moreScreen,
@@ -233,6 +235,13 @@ function proRender(){ const b=proBody(); document.body.className=hideCls();
 }
 function proPaint(){ proRender(); }
 window.render=proRender;
+document.addEventListener('pointerdown',e=>{
+  const t=e.target&&e.target.closest?e.target.closest('[data-a="add"]'):null;
+  if(!t) return;
+  if(document.querySelector('.back.on')) return;
+  e.preventDefault();
+  openAdd(t.dataset.k||'out');
+},{passive:false});
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]'); if(!el) return;
   const a=el.dataset.a,k=el.dataset.k;
@@ -247,7 +256,7 @@ document.addEventListener('click',e=>{
   if(a==='nweye'){ PRO.nwHide=!PRO.nwHide; try{localStorage.setItem('flusy.nwhide',PRO.nwHide?'1':'0')}catch(e){} proPaint(); return; }
   if(a==='netw'){ PRO.netOpen=!PRO.netOpen; try{localStorage.setItem('flusy.nw',PRO.netOpen?'1':'0')}catch(e){} proPaint(); return; }
   if(a==='filt'){ PRO.f=k; if(k==='all') PRO.fc=''; proPaint(); return; }
-  if(a==='add'){ openAdd(el.dataset.k||'out'); return; }
+  if(a==='add'){ if(document.querySelector('.back.on')) return; openAdd(el.dataset.k||'out'); return; }
   if(a==='gSave'){ const vals={}; document.querySelectorAll('[data-p]').forEach(inp=>{ vals[inp.dataset.p]=num(inp.value); });
     let base=vals['21']||0;
     if(!base&&vals['24']) base=Math.round(vals['24']*21/24*100)/100;
@@ -586,7 +595,7 @@ function backupScreen(){
 function aboutScreen(){
   return '<div class="top"><button class="ib" data-a="back">‹</button><h1>عن التطبيق</h1><span style="width:40px"></span></div>'+
     '<div class="card" style="text-align:center;padding:26px"><div style="font-size:40px">'+pic('wallet',40)+'</div><b style="font-size:20px;display:block;margin-top:8px">فلوسي برو</b>'+
-    '<small>إصدار 3.0</small><div style="margin-top:14px">تصميم eng.mostafa osman</div></div>'+
+    '<small>إصدار 3.0 · '+BUILD+'</small><div style="margin-top:14px">تصميم eng.mostafa osman</div></div>'+
     '<div class="card"><div class="row" style="cursor:default"><div><b>بياناتك</b><small>محفوظة على جهازك بس</small></div></div>'+
     '<div class="row" style="cursor:default"><div><b>عدد الحركات</b></div><b>'+live(D.move).length+'</b></div>'+
     '<div class="row" style="cursor:default"><div><b>عدد الحسابات</b></div><b>'+accs().length+'</b></div></div>';
