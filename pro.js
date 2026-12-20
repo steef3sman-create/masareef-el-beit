@@ -1,7 +1,7 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
 window.__proActive=true;
-const BUILD='v15 · 20 ديسمبر 2026';
+const BUILD='v16 · 20 ديسمبر 2026';
 const PRO={period:(function(){try{return localStorage.getItem('flusy.period')||'month'}catch(e){return 'month'}})(),
   from:(function(){try{return localStorage.getItem('flusy.from')||''}catch(e){return ''}})(),
   to:(function(){try{return localStorage.getItem('flusy.to')||''}catch(e){return ''}})(),
@@ -315,10 +315,11 @@ function openAdd(kind){
   if(document.getElementById('proback')) return;
   const t=kind==='in'?'دخل':kind==='xfer'?'تحويل':'مصروف';
   const accsL=availA().concat(assetA()).concat(cardsAcc());
-  const accLabel=a=>{ let t=esc(a.name);
-    if(a.group==='card'){ const lim=num(a.limit); t+=' — '+(lim>0?('المتاح '+nf(Math.round((lim-num(a.bal))*100)/100)):('مديونية '+nf(num(a.bal)))); }
-    return t; };
-  const accOpts=list=>list.map(a=>'<option value="'+a.id+'">'+accLabel(a)+'</option>').join('');
+  const accOpts=list=>list.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');
+  const cardInfo=id=>{ const a=accById(id); if(!a||a.group!=='card') return '';
+    const lim=num(a.limit), used=num(a.bal);
+    return lim>0?('المتاح على الفيزا '+nf(Math.round((lim-used)*100)/100)+' من حد '+nf(lim)+' · المستخدم '+nf(used))
+                :('المستخدم على الفيزا '+nf(used)); };
   const noCards=(kind!=='in'&&!cardsAcc().length)?'<div class="note" style="margin:-4px 0 8px">مفيش فيزا مسجّلة. ضيفها من «الحسابات» ← «حساب جديد» واختار النوع «فيزا مشتريات».</div>':'';
   const back=document.createElement('div'); back.className='back on'; back.id='proback';
   back.innerHTML='<div class="psheet"><h3>'+t+' جديد</h3>'+
@@ -327,7 +328,8 @@ function openAdd(kind){
     (kind==='out'?'<label>التصنيف</label><div class="chips">'+(catNames()).map(c=>'<i data-c="'+esc(c)+'">'+esc(c)+'</i>').join('')+'</div>':'')+
     '<div class="f2"><div><label>'+(kind==='xfer'?'من حساب':'الحساب')+'</label><select id="pacc">'+accOpts(accsL)+'</select></div>'+
     (kind==='xfer'?'<div><label>إلى حساب</label><select id="pto">'+accOpts(accsL)+'</select></div>':'')+
-    '<div><label>التاريخ</label><input id="pdate" type="date" value="'+todayISO()+'"></div></div>'+noCards+
+    '<div><label>التاريخ</label><input id="pdate" type="date" value="'+todayISO()+'"></div></div>'+
+    '<div class="note" id="paccinfo" style="margin:-4px 0 8px"></div>'+noCards+
     '<label>صور الفاتورة (اختياري)</label><div class="pfrow"><label class="pfbtn" for="patt">اختار صور</label><span class="pflbl">مفيش صور مختارة</span><input id="patt" type="file" accept="image/*" multiple></div>'+
     '<div class="pact"><button class="pb" id="psave">حفظ</button><button class="pb sc" data-close="1">إلغاء</button></div></div>';
   back.dataset.t0=String(Date.now());
@@ -335,6 +337,11 @@ function openAdd(kind){
   const _ps=back.querySelector('.psheet'); if(_ps) _ps.style.display='block';
   const amt=back.querySelector('#pamt');
   if(amt){ try{ amt.focus({preventScroll:true}); }catch(e){} requestAnimationFrame(()=>{ try{ amt.focus({preventScroll:true}); }catch(e){} }); }
+  const info=back.querySelector('#paccinfo'), paccEl=back.querySelector('#pacc'), ptoEl=back.querySelector('#pto');
+  const showInfo=()=>{ if(!info) return; let t=cardInfo(paccEl?paccEl.value:''); if(ptoEl) t+= (t?' · ':'')+cardInfo(ptoEl.value); info.textContent=t; };
+  if(paccEl){ paccEl.addEventListener('change',showInfo); }
+  if(ptoEl){ ptoEl.addEventListener('change',showInfo); }
+  showInfo();
   let cat='';
   back.addEventListener('click',e=>{
     if(Date.now()-(+back.dataset.t0||0)<400) return;
