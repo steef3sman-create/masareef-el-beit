@@ -1,5 +1,6 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
+window.__proActive=true;
 const PRO={period:'month', hide:false, q:'', f:'all', fc:'', tab:'home',
   netOpen:(function(){try{return localStorage.getItem('flusy.nw')==='1'}catch(e){return false}})()};
 const COL=['#5B4BFF','#EC4899','#10B981','#F59E0B','#0EA5E9','#8B5CF6','#F43F5E','#14B8A6','#94A3B8'];
@@ -98,7 +99,7 @@ function homeScreen(){
     const s='<circle r="'+R+'" cx="70" cy="70" fill="none" stroke="'+COL[k%9]+'" stroke-width="22" stroke-dasharray="'+l+' '+(C-l)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 70 70)"/>';off+=l;return s}).join('');
   const coms=(D.oblig||[]).reduce((s,x)=>s+num(x.amt),0);
   const last=live(D.move).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,4);
-  return '<div class="top"><div><small>أهلاً 👋</small><h1>فلوسي برو</h1></div>'+
+  return '<div class="top"><div><small>أهلاً بيك</small><h1>فلوسي برو</h1></div>'+
     '<button class="ib" data-a="hide">'+(PRO.hide?'🙈':'👁️')+'</button></div>'+
     '<div class="hero" data-a="netw" style="cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:flex-start"><small style="color:#fffc">صافي الثروة</small><small style="color:#fffc;font-size:12px">'+(PRO.netOpen?'إخفاء التفصيل ▲':'التفصيل ▼')+'</small></div>'+
     '<div class="n">'+M(net)+' <small style="color:#fffc">ج.م</small></div>'+
@@ -149,15 +150,22 @@ function movesScreen(){
 }
 /* ---------- رصيدي ---------- */
 function balanceScreen(){
-  const cib=accs().find(a=>/CIB/.test(a.name||'')), ahli=accs().find(a=>/الأهلي|الاهلي/.test(a.name||'')),
-        w=accs().find(a=>/المحفظة/.test(a.name||'')), v=accs().find(a=>/فودافون/.test(a.name||''));
-  const cards=cardsAcc();
-  const cv=cib?num(cib.bal):0, av=ahli?num(ahli.bal):0, wv=w?num(w.bal):0, vv=v?num(v.bal):0;
+  const all=accs(), cards=cardsAcc();
+  const find=(re,extra)=>all.find(a=>re.test(a.name||''))||extra;
+  const cib=find(/CIB/i, all.find(a=>a.group==='avail'&&a.kind==='bank'));
+  const ahli=find(/أهلي|اهلي/, all.find(a=>a.group==='asset'&&/خزنة|تحويش/.test(a.name||''))||all.find(a=>a.group==='asset'));
+  const v=find(/فودافون/);
+  const w=find(/محفظة/, null);
+  const wAcc=(w&&v&&w.id===v.id)?all.find(a=>a.group==='avail'&&a.kind==='cash'&&a.id!==(v||{}).id):w;
+  const used=[cib,ahli,v,wAcc].filter(Boolean).map(a=>a.id).concat(cards.map(c=>c.id));
+  const rest=all.filter(a=>used.indexOf(a.id)<0&&a.group!=='card');
+  const cv=cib?num(cib.bal):0, av=ahli?num(ahli.bal):0, wv=wAcc?num(wAcc.bal):0, vv=v?num(v.bal):0;
   const liq=Math.round((cv+vv+wv)*100)/100, cash=Math.round((liq+av)*100)/100, ow=owed(), net=Math.round((cash-ow)*100)/100;
-  const row=(label,val,acc)=>'<div class="row" '+(acc?'data-a="acc" data-id="'+acc.id+'"':'')+'><div class="ic">'+(/فيزا/.test(label)?'💳':'🏦')+'</div><div><b>'+esc(label)+'</b></div><b>'+M(val)+'</b></div>';
+  const row=(label,val,acc)=>'<div class="row" '+(acc?'data-a="acc" data-id="'+acc.id+'"':'')+'><div class="ic">'+(/فيزا/.test(label)?pic('card',18):pic('wallet',18))+'</div><div><b>'+esc(label)+'</b></div><b>'+M(val)+'</b></div>';
   return '<div class="top"><button class="ib" data-a="back">‹</button><h1>رصيدي</h1><span style="width:40px"></span></div>'+
-    '<div class="card">'+(cib?row('حساب CIB (والأنستاباي عليه)',cv,cib):'')+(ahli?row('حساب بنك الأهلي (التحويش)',av,ahli):'')+
-    cards.map(c=>row(c.name,num(c.bal),c)).join('')+(v?row('فودافون كاش',vv,v):'')+(w?row('المحفظة',wv,w):'')+'</div>'+
+    '<div class="card">'+(cib?row('حساب CIB (والأنستاباي عليه)',cv,cib):'')+(ahli?row('بنك الأهلي (التحويش)',av,ahli):'')+
+    cards.map(c=>row(c.name,num(c.bal),c)).join('')+(v?row('فودافون كاش',vv,v):'')+(wAcc?row('المحفظة',wv,wAcc):'')+
+    rest.map(a=>row(a.name,num(a.bal),a)).join('')+'</div>'+
     '<div class="card"><div class="row" style="cursor:default"><div><b>السيولة المتاحة</b><small>المحفظة + CIB + فودافون</small></div><b class="in">'+M(liq)+'</b></div>'+
     '<div class="row" style="cursor:default"><div><b>الإجمالي كاش</b></div><b>'+M(cash)+'</b></div>'+
     (ow?'<div class="row" style="cursor:default"><div><b>الصافي بعد خصم الفيزا</b></div><b>'+M(net)+'</b></div>':'')+'</div>'+
@@ -245,6 +253,7 @@ document.addEventListener('click',e=>{
   if(a==='themeSet'){ localStorage.setItem('flusy.theme',k); applyTheme(); proPaint(); return; }
   if(a==='acc'){ location.hash='#/stmt/'+el.dataset.id; proRender(); return; }
   if(a==='ed'){ moveSheet(el.dataset.id); return; }
+  if(a==='lock'){ lockSheet(); return; }
   if(a==='goalAdd'){ goalSheet(); return; }
   if(a==='recAdd'){ recSheet(); return; }
   if(a==='catAdd'){ catSheet(); return; }
@@ -313,6 +322,7 @@ applyTheme();
 if(window.matchMedia){ try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme) }catch(e){} }
 proRender();
 splash();
+if(lockOn()) lockScreen();
 
 /* ================= التحليلات ================= */
 function pRangePrev(){
@@ -877,4 +887,47 @@ function splash(){
   d.innerHTML='<div class="in2"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h15a3 3 0 0 1 3 3v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7V5h13"/></svg><b>فلوسي برو</b></div>';
   document.body.appendChild(d);
   setTimeout(()=>{ d.classList.add('gone'); setTimeout(()=>d.remove(),420) },650);
+}
+
+/* ================= القفل ================= */
+function lockOn(){ const l=D.settings&&D.settings.lock; return !!(l&&l.on&&l.pin) }
+function lockScreen(){
+  const d=document.createElement('div'); d.className='lockwrap'; d.id='lockwrap';
+  d.innerHTML='<div class="lockbox"><div class="lockicon">'+pic('lock',30)+'</div><b>فلوسي برو</b><small>اكتب الرقم السري</small>'+
+    '<div class="pindots" id="pindots"></div><div class="keypad" id="keypad">'+
+    [1,2,3,4,5,6,7,8,9].map(n=>'<button data-k="'+n+'">'+n+'</button>').join('')+
+    '<button data-k="bio">☝</button><button data-k="0">0</button><button data-k="del">⌫</button></div></div>';
+  document.body.appendChild(d);
+  let buf='';
+  const paint=()=>{ document.getElementById('pindots').innerHTML=buf.split('').map(()=>'<i></i>').join('')||'<i class="e"></i>'; };
+  paint();
+  d.addEventListener('click',e=>{
+    const b=e.target.closest('[data-k]'); if(!b) return;
+    const k=b.dataset.k;
+    if(k==='del'){ buf=buf.slice(0,-1); paint(); return }
+    if(k==='bio'){ toast('البصمة مش متاحة هنا · اكتب الرقم'); return }
+    if(buf.length>=4) return;
+    buf+=k; paint();
+    if(buf.length===4){
+      if(buf===String(D.settings.lock.pin)){ d.remove(); buzz(20); }
+      else { d.classList.add('shake'); setTimeout(()=>{d.classList.remove('shake');buf='';paint();},400); }
+    }
+  });
+}
+function lockSheet(){
+  const l=(D.settings&&D.settings.lock)||{on:false,pin:''};
+  const b=sheetOpen('<h3>'+(l.on?'تغيير القفل':'تفعيل القفل')+'</h3>'+
+    '<label>رقم سري من ٤ أرقام</label><input id="lk" inputmode="numeric" maxlength="4" value="'+esc(l.pin||'')+'">'+
+    '<button class="pb" id="lksave">حفظ</button>'+
+    (l.on?'<button class="pb sc" id="lkoff">إلغاء القفل</button>':'')+
+    '<button class="pb sc" data-close="1">رجوع</button>');
+  b.addEventListener('click',e=>{
+    if(e.target.closest('[data-close]')){ b.remove(); return }
+    if(e.target.id==='lkoff'){ D.settings.lock={on:false,pin:''}; v3log('قفل التطبيق اتلغى'); save(); b.remove(); proRender(); toast('اتلغى القفل'); return }
+    if(e.target.id==='lksave'){
+      const pin=b.querySelector('#lk').value.replace(/\D/g,'');
+      if(pin.length!==4){ toast('لازم ٤ أرقام'); return }
+      D.settings.lock={on:true,pin:pin}; v3log('قفل التطبيق اتفعّل'); save(); b.remove(); proRender(); toast('اتفعّل القفل');
+    }
+  });
 }

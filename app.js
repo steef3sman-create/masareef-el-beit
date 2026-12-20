@@ -100,6 +100,7 @@ function parseHash(){
 }
 function go(r){ location.hash='#/'+r }
 function render(){
+  if(window.__proActive&&typeof window.proRender==='function'){ try{ window.proRender(); }catch(e){} return; }
   parseHash();
   const map=Object.assign({home:sBalance,balance:sBalance,add:sBalance,report:sReport,gold:sGoldPage,import:sImport}, (window.V3ROUTES||{}));
   const fn=map[ROUTE.name]||sBalance;

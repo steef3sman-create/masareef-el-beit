@@ -103,3 +103,16 @@ nav div.on{color:var(--pri);font-weight:800}
 .splash b{font-size:26px;font-weight:800;display:block;margin-top:10px}
 .att{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .att img{width:64px;height:64px;object-fit:cover;border-radius:12px}
+.lockwrap{position:fixed;inset:0;background:var(--bg);z-index:200;display:grid;place-items:center}
+.lockbox{text-align:center;width:100%;max-width:320px;padding:20px}
+.lockicon{width:64px;height:64px;border-radius:22px;background:linear-gradient(135deg,#5B4BFF,#EC4899);color:#fff;display:grid;place-items:center;margin:0 auto 14px}
+.lockbox b{font-size:22px;display:block}
+.lockbox small{display:block;margin-top:4px}
+.pindots{display:flex;gap:12px;justify-content:center;margin:22px 0}
+.pindots i{width:14px;height:14px;border-radius:50%;background:var(--pri);display:block}
+.pindots i.e{background:var(--chip)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.keypad button{height:58px;border:0;border-radius:18px;background:var(--card);color:var(--ink);font:600 20px Cairo,sans-serif;cursor:pointer}
+.keypad button:active{background:var(--chip)}
+.shake{animation:sh .4s}
+@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
