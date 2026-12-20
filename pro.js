@@ -1,7 +1,7 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
 window.__proActive=true;
-const BUILD='v12 · 20 ديسمبر 2026';
+const BUILD='v13 · 20 ديسمبر 2026';
 const PRO={period:(function(){try{return localStorage.getItem('flusy.period')||'month'}catch(e){return 'month'}})(),
   from:(function(){try{return localStorage.getItem('flusy.from')||''}catch(e){return ''}})(),
   to:(function(){try{return localStorage.getItem('flusy.to')||''}catch(e){return ''}})(),
@@ -118,7 +118,7 @@ function homeScreen(){
     '<button class="nweye" data-a="nweye" aria-label="إخفاء صافي الثروة">'+pic(PRO.nwHide?'eyeoff':'eye',16)+'</button></div></div>'+
     '<div class="n">'+(PRO.nwHide?'••••••':'<span class="cu" data-v="'+net+'">'+M(net)+'</span>')+' <small style="color:#fffc">ج.م</small></div>'+
     '<div class="g"><div data-a="go" data-k="balance">'+pic('wallet',15)+' السيولة<br><b>'+M(liq)+'</b></div>'+
-    '<div data-a="go" data-k="gold">'+pic('coin',15)+' الأصول<br><b>'+M(assets)+'</b></div></div>'+
+    '<div data-a="go" data-k="gold">'+pic('coin',15)+' الأصول<br><b>'+(PRO.nwHide?'••••':M(assets))+'</b></div></div>'+
     (PRO.netOpen?'<div class="nwbox">'+
       (PRO.nwHide?'<div class="nwrow"><small>التفصيل مخفي</small><b>••••</b></div>':(nwLine('أرصدة الحسابات',liq)+nwLine('الدهب والأصول',assets)+nwLine('اللي ليا بره',recv)+
       nwLine('الفيزا المستحقة',-owed())+nwLine('الالتزامات المتبقية',-oblig)+
