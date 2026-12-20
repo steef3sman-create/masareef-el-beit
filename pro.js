@@ -2,7 +2,8 @@
 'use strict';
 window.__proActive=true;
 const PRO={period:'month', hide:false, q:'', f:'all', fc:'', tab:'home',
-  netOpen:(function(){try{return localStorage.getItem('flusy.nw')==='1'}catch(e){return false}})()};
+  netOpen:(function(){try{return localStorage.getItem('flusy.nw')==='1'}catch(e){return false}})(),
+  nwHide:(function(){try{return localStorage.getItem('flusy.nwhide')==='1'}catch(e){return false}})()};
 const COL=['#5B4BFF','#EC4899','#10B981','#F59E0B','#0EA5E9','#8B5CF6','#F43F5E','#14B8A6','#94A3B8'];
 const M=v=>'\u2066'+nf(v)+'\u2069';
 const accsAll=()=>accs();
@@ -104,14 +105,16 @@ function homeScreen(){
   const last=live(D.move).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,4);
   return '<div class="top"><div><small>أهلاً بيك</small><h1>فلوسي برو</h1></div>'+
     '<button class="ib" data-a="hide">'+(PRO.hide?'🙈':'👁️')+'</button></div>'+
-    '<div class="hero" data-a="netw" style="cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:flex-start"><small style="color:#fffc">صافي الثروة</small><small style="color:#fffc;font-size:12px">'+(PRO.netOpen?'إخفاء التفصيل ▲':'التفصيل ▼')+'</small></div>'+
-    '<div class="n">'+M(net)+' <small style="color:#fffc">ج.م</small></div>'+
+    '<div class="hero" data-a="netw" style="cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:center"><small style="color:#fffc">صافي الثروة</small>'+
+    '<div style="display:flex;align-items:center;gap:10px"><small style="color:#fffc;font-size:12px">'+(PRO.netOpen?'إخفاء التفصيل ▲':'التفصيل ▼')+'</small>'+
+    '<button class="nweye" data-a="nweye" aria-label="إخفاء صافي الثروة">'+pic(PRO.nwHide?'eyeoff':'eye',16)+'</button></div></div>'+
+    '<div class="n">'+(PRO.nwHide?'••••••':'<span class="cu" data-v="'+net+'">'+M(net)+'</span>')+' <small style="color:#fffc">ج.م</small></div>'+
     '<div class="g"><div data-a="go" data-k="balance">'+pic('wallet',15)+' السيولة<br><b>'+M(liq)+'</b></div>'+
     '<div data-a="go" data-k="gold">'+pic('coin',15)+' الأصول<br><b>'+M(assets)+'</b></div></div>'+
     (PRO.netOpen?'<div class="nwbox">'+
-      nwLine('أرصدة الحسابات',liq)+nwLine('الدهب والأصول',assets)+nwLine('اللي ليا بره',recv)+
+      (PRO.nwHide?'<div class="nwrow"><small>التفصيل مخفي</small><b>••••</b></div>':(nwLine('أرصدة الحسابات',liq)+nwLine('الدهب والأصول',assets)+nwLine('اللي ليا بره',recv)+
       nwLine('الفيزا المستحقة',-owed())+nwLine('الالتزامات المتبقية',-oblig)+
-      '<div class="nwsep"></div>'+nwLine('صافي الثروة',net,1)+'</div>':'')+
+      '<div class="nwsep"></div>'+nwLine('صافي الثروة',net,1)))+'</div>':'')+
     '</div>'+
     perT()+
     '<div class="grid"><div class="card" data-a="go" data-k="moves" data-f="in"><small>'+pic('down',15)+' القبض</small><b class="in">'+M(i)+'</b></div>'+
@@ -231,6 +234,7 @@ document.addEventListener('click',e=>{
   if(a==='back'){ history.back(); return; }
   if(a==='per'){ PRO.period=k; proPaint(); return; }
   if(a==='hide'){ PRO.hide=!PRO.hide; proPaint(); return; }
+  if(a==='nweye'){ PRO.nwHide=!PRO.nwHide; try{localStorage.setItem('flusy.nwhide',PRO.nwHide?'1':'0')}catch(e){} proPaint(); return; }
   if(a==='netw'){ PRO.netOpen=!PRO.netOpen; try{localStorage.setItem('flusy.nw',PRO.netOpen?'1':'0')}catch(e){} proPaint(); return; }
   if(a==='filt'){ PRO.f=k; if(k==='all') PRO.fc=''; proPaint(); return; }
   if(a==='add'){ openAdd(el.dataset.k||'out'); return; }

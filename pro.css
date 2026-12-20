@@ -117,3 +117,4 @@ nav div.on{color:var(--pri);font-weight:800}
 .keypad button:active{background:var(--chip)}
 .shake{animation:sh .4s}
 @keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.nweye{background:#ffffff2e;border:0;color:#fff;width:34px;height:34px;border-radius:12px;display:grid;place-items:center;cursor:pointer;padding:0}
