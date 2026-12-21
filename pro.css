@@ -10,6 +10,11 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
 :root{--navh:76px}
 body{background:var(--bg);color:var(--ink);font:400 15px/1.5 Cairo,system-ui,"Segoe UI",Tahoma,sans-serif;max-width:480px;margin:auto;padding:14px 16px 0;padding-top:calc(14px + env(safe-area-inset-top,0px));padding-bottom:16px;min-height:100vh;min-height:100dvh}
 html,body{height:auto}
+@media(min-width:521px){
+  html{background:var(--bg)}
+  body{box-shadow:0 0 0 1px var(--line),0 24px 60px -20px rgba(16,24,40,.18);min-height:100dvh}
+  nav{box-shadow:0 -6px 24px #0000001a,0 0 0 1px var(--line)}
+}
 .navspace{height:calc(var(--navh) + env(safe-area-inset-bottom,0px) + 16px)}
 h1{font-size:24px;font-weight:800}h3{font-size:18px;margin-bottom:10px}
 small,.m{color:var(--mut);font-size:13px}
