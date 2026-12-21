@@ -836,10 +836,26 @@ function copyStmt(id){
   if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(tsv).then(done,()=>toast('مش قادر ينقل')) }
   else { const ta=document.createElement('textarea'); ta.value=tsv; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');done()}catch(e){toast('مش قادر ينقل')} ta.remove(); }
 }
+function blobOverlay(blob,name,kind){
+  const url=URL.createObjectURL(blob);
+  const back=document.createElement('div'); back.className='back on'; back.id='proback'; back.dataset.t0=String(Date.now());
+  back.innerHTML='<div class="psheet"><h3>'+esc(name)+'</h3><div id="blobbox"></div>'+
+    '<div class="note" style="margin-top:8px">'+(kind==='img'?'اضغط مطولًا على الصورة واحفظها في صور الموبايل.':'اضغط جوه الصندوق واختار الكل وانسخ.')+'</div>'+
+    '<div class="pact"><button class="pb sc" data-close="1">قفل</button></div></div>';
+  document.body.appendChild(back); vvSync();
+  const box=back.querySelector('#blobbox');
+  if(kind==='img'){ const im=document.createElement('img'); im.src=url; im.style.cssText='width:100%;border-radius:14px;display:block'; box.appendChild(im); }
+  else { const ta=document.createElement('textarea'); ta.readOnly=true; ta.style.cssText='height:220px;font-size:12px;direction:ltr;text-align:left'; ta.value=blob.__text||''; box.appendChild(ta); }
+  back.addEventListener('click',e=>{ if(Date.now()-(+back.dataset.t0||0)<400) return; if(e.target.closest('[data-close]')||e.target===back) back.remove(); });
+  return back;
+}
+function canDownload(){ return location.protocol!=='file:' }
 function exportJSON(){
   const blob=new Blob([JSON.stringify(D,null,1)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-  a.download='flusy-backup-'+todayL()+'.json'; a.click();
+  a.download='flusy-backup-'+todayL()+'.json';
+  if(canDownload()) a.click();
+  else { blob.__text=JSON.stringify(D,null,1); blobOverlay(blob,'نسخة احتياطية · '+todayL(),'txt'); }
   v3log('نزّل نسخة احتياطية'); save(); toast('اتنزلت النسخة');
 }
 function shareSummary(){
@@ -862,7 +878,8 @@ function shareSummary(){
   g.fillText('تصميم eng.mostafa osman', W/2, H-140);
   c.toBlob(b=>{ const f=new File([b],'flusy-'+s.mk+'.png',{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[f]})){ navigator.share({files:[f],title:'ملخص الشهر'}).catch(()=>{}); }
-    else { const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='flusy-'+s.mk+'.png'; a.click(); }
+    else if(canDownload()){ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='flusy-'+s.mk+'.png'; a.click(); }
+    else { blobOverlay(b,'ملخص الشهر','img'); }
   },'image/png');
 }
 
