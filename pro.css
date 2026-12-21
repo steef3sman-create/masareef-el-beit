@@ -57,6 +57,14 @@ nav div.on{color:var(--pri);font-weight:800}
 .sheet,.psheet{background:var(--bg);width:100%;max-width:480px;margin:auto;border-radius:28px 28px 0 0;padding:20px 16px calc(12px + env(safe-area-inset-bottom,0px));max-height:calc(var(--vvh,100dvh) - 8px);overflow-y:auto;overscroll-behavior:contain}
 .pact{position:sticky;bottom:0;background:var(--bg);padding:6px 0 0;margin-top:6px}
 .psheet{display:block;position:relative;inset:auto;z-index:auto;margin:0 auto}
+.pcard{padding:14px}
+.pcard .ph{font-weight:800;font-size:14px;margin-bottom:10px;color:var(--ink)}
+.prow{display:flex;gap:10px}
+.pfield{flex:1;min-width:0;display:block}
+.pfield span{display:block;font-size:12px;color:var(--mut);margin-bottom:4px;font-weight:600}
+.pdwrap{position:relative;background:var(--chip);border-radius:14px;padding:12px 8px;text-align:center}
+.pdtext{font-weight:800;font-size:15.5px;letter-spacing:.3px;color:var(--ink)}
+.pdwrap input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;margin:0;padding:0;cursor:pointer}
 .f2{display:flex;flex-wrap:wrap;gap:8px}
 .f2>div{flex:1 1 45%;min-width:0}
 .f2 label{display:block}
