@@ -1,7 +1,7 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
 window.__proActive=true;
-const BUILD='v17 · 20 ديسمبر 2026';
+const BUILD='v18 · 21 ديسمبر 2026';
 const PRO={period:(function(){try{return localStorage.getItem('flusy.period')||'month'}catch(e){return 'month'}})(),
   from:(function(){try{return localStorage.getItem('flusy.from')||''}catch(e){return ''}})(),
   to:(function(){try{return localStorage.getItem('flusy.to')||''}catch(e){return ''}})(),
@@ -669,8 +669,12 @@ function themeScreen(){
     '<div class="card">'+opt('auto','تلقائي','زي إعدادات الموبايل')+opt('light','فاتح','')+opt('dark','داكن','')+'</div>';
 }
 function syncThemeColor(){
-  try{ const m=document.querySelector('meta[name=theme-color]'); const bg=getComputedStyle(document.body).backgroundColor||'#F4F5FB';
-    if(m&&bg&&bg!=='rgba(0, 0, 0, 0)') m.setAttribute('content',bg); }catch(e){}
+  try{
+    const bg=getComputedStyle(document.body).backgroundColor||'#F4F5FB';
+    if(!bg||bg==='rgba(0, 0, 0, 0)') return;
+    document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.setAttribute('content',bg));
+    document.documentElement.style.backgroundColor=bg;
+  }catch(e){}
 }
 function applyTheme(){
   const t=localStorage.getItem('flusy.theme')||'auto';
