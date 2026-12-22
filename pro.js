@@ -463,7 +463,7 @@ function goldPrices(){
 }
 function goldScreen(){
   const gs=golds(),pr=goldPrices(),val=goldValue(),cost=goldCost(),profit=Math.round((val-cost)*100)/100;
-  const row=g=>{const v=Math.round(num(g.grams)*pr[21]*num(g.karat||24)/24*100)/100,paid=num(g.paid)||num(g.grams)*num(g.cost),pl=Math.round((v-paid)*100)/100;
+  const row=g=>{const v=Math.round(num(g.grams)*(num(pr[num(g.karat||24)])||0)*100)/100,paid=num(g.paid)||num(g.grams)*num(g.cost),pl=Math.round((v-paid)*100)/100;
     return '<div class="row" data-a="gEdit" data-id="'+g.id+'"><div class="ic">'+pic('coin',18)+'</div><div><b>'+nf(g.grams)+' جرام · عيار '+num(g.karat||24)+'</b><small>'+(g.date?dLabel(g.date):'')+' · دفع '+M(paid)+'</small></div><b class="'+(pl>=0?'in':'out')+'">'+(pl>=0?'+':'−')+M(Math.abs(pl))+'</b></div>'};
   return '<div class="top"><button class="ib" data-a="back">‹</button><h1>الدهب</h1><span style="width:40px"></span></div>'+
     '<div class="card"><h3>سعر الجرام النهاردة</h3><div class="prices">'+

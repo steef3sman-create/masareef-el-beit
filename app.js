@@ -69,7 +69,8 @@ function golds(){return live(D.gold)}
 function moves(){return live(D.move).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))}
 function availAccs(){return accs().filter(a=>(a.group||'avail')==='avail')}
 function assetAccs(){return accs().filter(a=>a.group==='asset')}
-function goldValue(){const p=num(D.settings.goldPrice21);return golds().reduce((s,g)=>s+num(g.grams)*p*num(g.karat||24)/24,0)}
+function goldValue(){const pr=(typeof goldPrices==='function')?goldPrices():{18:0,21:num(D.settings.goldPrice21),24:0};
+  return golds().reduce((s,g)=>s+num(g.grams)*(num(pr[num(g.karat||24)])||0),0)}
 function goldCost(){return golds().reduce((s,g)=>s+(num(g.paid)||num(g.grams)*num(g.cost)),0)}
 function goldGrams(){return golds().reduce((s,g)=>s+num(g.grams),0)}
 function sum(a,f){return a.reduce((s,x)=>s+num(f?f(x):x),0)}
