@@ -1,7 +1,7 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
 window.__proActive=true;
-const BUILD='v27 · 23 ديسمبر 2026';
+const BUILD='v28 · 23 ديسمبر 2026';
 const PRO={period:(function(){try{return localStorage.getItem('flusy.period')||'month'}catch(e){return 'month'}})(),
   from:(function(){try{return localStorage.getItem('flusy.from')||''}catch(e){return ''}})(),
   to:(function(){try{return localStorage.getItem('flusy.to')||''}catch(e){return ''}})(),
@@ -193,23 +193,29 @@ wallet:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="3" 
 safe:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="4" y="7" width="40" height="34" rx="5" fill="#4E545D"/><rect x="7.5" y="10.5" width="33" height="27" rx="3" fill="#6C737E"/><circle cx="22" cy="24" r="8.4" fill="#3B4048" stroke="#B3BAC4" stroke-width="1.5"/><g stroke="#D6DBE2" stroke-width="1.5" stroke-linecap="round"><path d="M22 17.6v12.8"/><path d="M16.6 20.9l10.8 6.2"/><path d="M27.4 20.9l-10.8 6.2"/></g><circle cx="22" cy="24" r="2" fill="#D6DBE2"/><rect x="33.5" y="20" width="2.8" height="8" rx="1.4" fill="#B3BAC4"/></svg>',
 card:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="2" y="10" width="44" height="28" rx="5" fill="#4B57C8"/><rect x="6" y="15.5" width="7.6" height="5.6" rx="1.3" fill="#fff" fill-opacity=".5"/><rect x="7" y="27" width="16" height="2.6" rx="1.3" fill="#fff" fill-opacity=".8"/><rect x="7" y="31.4" width="9" height="2.2" rx="1.1" fill="#fff" fill-opacity=".45"/></svg>',
 bank:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><g fill="#8B93B5"><path d="M24 10l13 7.4H11z"/><rect x="14" y="19" width="3.6" height="12" rx="1.2"/><rect x="21.2" y="19" width="3.6" height="12" rx="1.2"/><rect x="28.4" y="19" width="3.6" height="12" rx="1.2"/><rect x="11" y="33" width="26" height="3.6" rx="1.5"/></g></svg>'};
-function accArtKey(a){
-  const nm=String((a&&a.name)||''), n=nm.toLowerCase(), card=a&&a.group==='card';
+function artFromText(txt){
+  const t=String(txt||''), n=t.toLowerCase();
+  if(/noon|نون/.test(n)) return 'noon';
+  if(/cib/.test(n)) return 'cib';
+  if(/أهلي|اهلي|ahly|nbe|national/.test(t)) return 'nbe';
+  if(/فودافون|vodafone/.test(n)) return 'vf';
+  if(/محفظ|wallet/.test(t)) return 'wallet';
+  if(/خزنة|خزنه|safe/.test(t)) return 'safe';
+  if(/كاش|cash/.test(n)) return 'wallet';
+  return '';
+}
+function accArtKey(a,hint){
+  const card=a&&a.group==='card';
   if(card){
+    const n=String((a&&a.name)||'').toLowerCase();
     if(/noon|نون/.test(n)) return 'noon';
     if(/cib/.test(n)) return 'cibnav';
     return 'card';
   }
-  if(/خزنة|خزنه|تحويش|safe/.test(nm)) return 'safe';
-  if(/فودافون|vodafone/.test(n)) return 'vf';
-  if(/محفظ|wallet/.test(nm)) return 'wallet';
-  if(/اهلي|أهلي|nbe|alahly|elahly|national/.test(nm)) return 'nbe';
-  if(/cib/.test(n)) return 'cib';
-  if(/كاش|cash/.test(nm)) return 'wallet';
-  return 'bank';
+  return artFromText(hint)||artFromText(a&&a.name)||'bank';
 }
-function accBadge(a,size){
-  const s=size||34, k=accArtKey(a);
+function accBadge(a,size,hint){
+  const s=size||34, k=accArtKey(a,hint);
   return '<img class="abic" alt="" width="'+s+'" height="'+s+'" src="data:image/svg+xml,'+encodeURIComponent(ACC_SVG[k]||ACC_SVG.bank)+'">';
 }
 function accPick(id,list,sel){
@@ -231,7 +237,7 @@ function balanceScreen(){
   const rest=all.filter(a=>used.indexOf(a.id)<0&&a.group!=='card');
   const cv=cib?num(cib.bal):0, av=ahli?num(ahli.bal):0, wv=wAcc?num(wAcc.bal):0, vv=v?num(v.bal):0;
   const liq=Math.round((cv+vv+wv)*100)/100, cash=Math.round((liq+av)*100)/100, ow=owed(), net=Math.round((cash-ow)*100)/100;
-  const row=(label,val,acc)=>'<div class="row" '+(acc?'data-a="acc" data-id="'+acc.id+'"':'')+'><div class="ic">'+(acc?accBadge(acc,32):pic('wallet',18))+'</div><div><b>'+esc(label)+'</b></div><b>'+M(val)+'</b></div>';
+  const row=(label,val,acc)=>'<div class="row" '+(acc?'data-a="acc" data-id="'+acc.id+'"':'')+'><div class="ic">'+(acc?accBadge(acc,32,label):pic('wallet',18))+'</div><div><b>'+esc(label)+'</b></div><b>'+M(val)+'</b></div>';
   return '<div class="top"><button class="ib" data-a="back">‹</button><h1>رصيدي</h1><span style="width:40px"></span></div>'+
     '<div class="card">'+(cib?row('حساب CIB (والأنستاباي عليه)',cv,cib):'')+(ahli?row('بنك الأهلي (التحويش)',av,ahli):'')+
     cards.map(c=>row(c.name,num(c.bal),c)).join('')+(v?row('فودافون كاش',vv,v):'')+(wAcc?row('المحفظة',wv,wAcc):'')+
