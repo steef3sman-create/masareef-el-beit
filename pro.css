@@ -70,6 +70,10 @@ nav div.on{color:var(--pri);font-weight:800}
 .ap .apn b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ap .apn small{font-size:11px;font-weight:600;opacity:.65}
 .ap.on::after{content:'✓';margin-inline-start:auto;color:var(--pri);font-weight:800;font-size:15px}
+.imgpick{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}
+.imgpick i{flex:0 0 auto;width:64px;height:46px;border-radius:10px;background:var(--chip);display:grid;place-items:center;border:2px solid transparent;font-size:11px;font-weight:700;color:var(--mut);cursor:pointer}
+.imgpick i.on{border-color:var(--pri);background:var(--card)}
+.imgpick i img{width:58px;height:40px;object-fit:contain}
 .pcard{padding:14px}
 .pcard .ph{font-weight:800;font-size:14px;margin-bottom:10px;color:var(--ink)}
 .prow{display:flex;gap:10px}

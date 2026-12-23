@@ -1,7 +1,7 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
 window.__proActive=true;
-const BUILD='v29 · 23 ديسمبر 2026';
+const BUILD='v30 · 23 ديسمبر 2026';
 const PRO={period:(function(){try{return localStorage.getItem('flusy.period')||'month'}catch(e){return 'month'}})(),
   from:(function(){try{return localStorage.getItem('flusy.from')||''}catch(e){return ''}})(),
   to:(function(){try{return localStorage.getItem('flusy.to')||''}catch(e){return ''}})(),
@@ -183,6 +183,8 @@ function movesScreen(){
     (h?'<div class="card">'+h+'</div>':'<div class="card"><div class="empty">مفيش حركات مطابقة</div></div>');
 }
 /* ---------- صور الحسابات والكروت ---------- */
+const ACC_IMG={'cib-prime':'cards/cib-prime.png','cib-titanium':'cards/cib-titanium.png','noon':'cards/noon.png','nbe':'cards/nbe.png','vodafone':'cards/vodafone.png','wallet':'cards/wallet.png','safe':'cards/safe.png'};
+const ACC_NAME={'cib-prime':'كارت CIB','cib-titanium':'كارت CIB كحلي','noon':'كارت noon','nbe':'كارت الأهلي','vodafone':'فودافون + valU','wallet':'محفظة جلد','safe':'خزنة'};
 const ACC_SVG={
 cib:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#19BCB4"/><stop offset="1" stop-color="#00707C"/></linearGradient></defs><rect x="2" y="10" width="44" height="28" rx="5" fill="url(#a)"/><rect x="6" y="15.5" width="7.6" height="5.6" rx="1.3" fill="#EBD08A"/><circle cx="30" cy="17.6" r="3.5" fill="#EB001B"/><circle cx="35" cy="17.6" r="3.5" fill="#F79E1B" fill-opacity=".9"/><text x="42" y="34.6" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="9.5" font-weight="700" fill="#fff" letter-spacing=".6">CIB</text></svg>',
 cibnav:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#164181"/><stop offset="1" stop-color="#061B3E"/></linearGradient></defs><rect x="2" y="10" width="44" height="28" rx="5" fill="url(#a)"/><rect x="6" y="15.5" width="7.6" height="5.6" rx="1.3" fill="#D8B45E"/><g stroke="#fff" stroke-opacity=".85" stroke-width="1.5" fill="none" stroke-linecap="round"><path d="M37 15.8a5 5 0 0 1 0 7"/><path d="M40 13.8a8 8 0 0 1 0 11"/></g><text x="42" y="35" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="9.5" font-weight="700" font-style="italic" fill="#fff" letter-spacing=".6">CIB</text></svg>',
@@ -196,26 +198,28 @@ bank:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><g fill="#8B93
 function artFromText(txt){
   const t=String(txt||''), n=t.toLowerCase();
   if(/noon|نون/.test(n)) return 'noon';
-  if(/cib/.test(n)) return 'cib';
   if(/أهلي|اهلي|ahly|nbe|national/.test(t)) return 'nbe';
-  if(/فودافون|vodafone/.test(n)) return 'vf';
+  if(/فودافون|vodafone/.test(n)) return 'vodafone';
   if(/محفظ|wallet/.test(t)) return 'wallet';
-  if(/خزنة|خزنه|safe/.test(t)) return 'safe';
+  if(/خزنة|خزنه|safe|vault/.test(n)) return 'safe';
+  if(/cib/.test(n)) return 'cib-prime';
   if(/كاش|cash/.test(n)) return 'wallet';
   return '';
 }
 function accArtKey(a,hint){
-  const card=a&&a.group==='card';
+  const card=a&&a.group==='card', nm=String((a&&a.name)||'');
   if(card){
-    const n=String((a&&a.name)||'').toLowerCase();
-    if(/noon|نون/.test(n)) return 'noon';
-    if(/cib/.test(n)) return 'cibnav';
-    return 'card';
+    if(/noon|نون/.test(nm)) return 'noon';
+    if(/cib/.test(nm)) return 'cib-titanium';
+    return artFromText(hint)||artFromText(nm)||'card';
   }
-  return artFromText(hint)||artFromText(a&&a.name)||'bank';
+  return artFromText(hint)||artFromText(nm)||((a&&a.kind==='bank')?'cib-prime':'bank');
 }
 function accBadge(a,size,hint){
-  const s=size||34, k=accArtKey(a,hint);
+  const s=size||34;
+  let k=a&&a.img?String(a.img).replace(/^.*\//,'').replace(/\.png$/i,''):'';
+  if(!ACC_IMG[k]) k=accArtKey(a,hint);
+  if(ACC_IMG[k]) return '<img class="abic" alt="" width="'+s+'" height="'+s+'" src="'+ACC_IMG[k]+'">';
   return '<img class="abic" alt="" width="'+s+'" height="'+s+'" src="data:image/svg+xml,'+encodeURIComponent(ACC_SVG[k]||ACC_SVG.bank)+'">';
 }
 function accPick(id,list,sel){
@@ -583,6 +587,7 @@ function accountsScreen(){
 }
 function accSheet(a){
   const isNew=!a; a=a||{id:'',name:'',bal:'',group:'avail',kind:'bank',limit:''};
+  const curImg=(a&&a.img)?String(a.img).replace(/^.*\//,'').replace(/\.png$/i,''):''; let imgPick=curImg;
   const b=sheetOpen('<h3>'+(isNew?'حساب جديد':'تعديل حساب')+'</h3>'+
     '<label>الاسم</label><input id="an" value="'+esc(a.name||'')+'" placeholder="مثلاً فيزا مشتريات 5899">'+
     '<label>النوع</label><select id="ag">'+
@@ -590,6 +595,8 @@ function accSheet(a){
     '<div class="f2"><div><label id="abl">الرصيد الحالي</label><input id="ab" inputmode="decimal" value="'+(a.bal===''?'':a.bal)+'"></div>'+
       '<div id="alw" style="display:none"><label>حد الائتمان</label><input id="al" inputmode="decimal" value="'+(a.limit||'')+'"></div></div>'+
     '<div class="note" id="anote" style="display:none">اكتب المديونية الحالية على الفيزا (اللي عليها دلوقتي) وحد الائتمان.</div>'+
+    '<label>صورة الحساب</label><div class="imgpick" id="aip">'+Object.keys(ACC_IMG).map(k=>'<i data-k="'+k+'" class="'+(curImg===k?'on':'')+'" title="'+ACC_NAME[k]+'"><img src="'+ACC_IMG[k]+'" alt=""></i>').join('')+'<i data-k="" class="'+(curImg?'':'on')+'">تلقائي</i></div>'+
+    
     '<div class="pact"><button class="pb" id="asave">حفظ</button><button class="pb sc" data-close="1">إلغاء</button></div>');
   const sel=b.querySelector('#ag'); if(sel) sel.value=a.group||'avail';
   const sync=()=>{ const card=sel.value==='card';
@@ -598,11 +605,15 @@ function accSheet(a){
     if(l) l.textContent=card?'المديونية الحالية':'الرصيد الحالي'; };
   if(sel) sel.addEventListener('change',sync); sync();
   b.addEventListener('click',e=>{
+    const ip=e.target.closest('.imgpick i');
+    if(ip){ imgPick=ip.dataset.k||''; b.querySelectorAll('.imgpick i').forEach(x=>x.classList.remove('on')); ip.classList.add('on'); return; }
     if(e.target.id!=='asave') return;
     const name=(b.querySelector('#an').value||'').trim(); if(!name){ b.querySelector('#an').classList.add('bad'); return }
     const g=sel.value, bal=num(b.querySelector('#ab').value), lim=num(b.querySelector('#al').value);
     if(isNew){ D.acc.push({id:uid(),name:name,bal:bal,kind:g==='card'?'card':(g==='asset'?'cash':'bank'),group:g,limit:g==='card'?lim:undefined,upd:todayL()}); v3log('أضاف حساب '+name); }
     else { const t=accById(a.id); if(t){ t.name=name; t.group=g; t.bal=bal; if(g==='card') t.limit=lim; t.kind=g==='card'?'card':(g==='asset'?'cash':'bank'); t.upd=todayL(); v3log('عدّل حساب '+name); } }
+    const tgt=isNew?D.acc[D.acc.length-1]:accById(a.id);
+    if(tgt){ if(imgPick) tgt.img=imgPick; else delete tgt.img; }
     save(); b.remove(); buzz(); proPaint(); toast('اتحفظ');
   });
 }
