@@ -1,7 +1,7 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
 window.__proActive=true;
-const BUILD='v19 · 21 ديسمبر 2026';
+const BUILD='v26 · 23 ديسمبر 2026';
 const PRO={period:(function(){try{return localStorage.getItem('flusy.period')||'month'}catch(e){return 'month'}})(),
   from:(function(){try{return localStorage.getItem('flusy.from')||''}catch(e){return ''}})(),
   to:(function(){try{return localStorage.getItem('flusy.to')||''}catch(e){return ''}})(),
