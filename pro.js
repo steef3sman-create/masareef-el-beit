@@ -1,7 +1,7 @@
 /* فلوسي برو — الواجهة الجديدة فوق نفس البيانات */
 'use strict';
 window.__proActive=true;
-const BUILD='v26 · 23 ديسمبر 2026';
+const BUILD='v27 · 23 ديسمبر 2026';
 const PRO={period:(function(){try{return localStorage.getItem('flusy.period')||'month'}catch(e){return 'month'}})(),
   from:(function(){try{return localStorage.getItem('flusy.from')||''}catch(e){return ''}})(),
   to:(function(){try{return localStorage.getItem('flusy.to')||''}catch(e){return ''}})(),
@@ -182,6 +182,42 @@ function movesScreen(){
     (PRO.fc?'<i data-a="filt" data-k="all" class="on">'+esc(PRO.fc)+' ✕</i>':'')+'</div>'+
     (h?'<div class="card">'+h+'</div>':'<div class="card"><div class="empty">مفيش حركات مطابقة</div></div>');
 }
+/* ---------- صور الحسابات والكروت ---------- */
+const ACC_SVG={
+cib:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#19BCB4"/><stop offset="1" stop-color="#00707C"/></linearGradient></defs><rect x="2" y="10" width="44" height="28" rx="5" fill="url(#a)"/><rect x="6" y="15.5" width="7.6" height="5.6" rx="1.3" fill="#EBD08A"/><circle cx="30" cy="17.6" r="3.5" fill="#EB001B"/><circle cx="35" cy="17.6" r="3.5" fill="#F79E1B" fill-opacity=".9"/><text x="42" y="34.6" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="9.5" font-weight="700" fill="#fff" letter-spacing=".6">CIB</text></svg>',
+cibnav:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#164181"/><stop offset="1" stop-color="#061B3E"/></linearGradient></defs><rect x="2" y="10" width="44" height="28" rx="5" fill="url(#a)"/><rect x="6" y="15.5" width="7.6" height="5.6" rx="1.3" fill="#D8B45E"/><g stroke="#fff" stroke-opacity=".85" stroke-width="1.5" fill="none" stroke-linecap="round"><path d="M37 15.8a5 5 0 0 1 0 7"/><path d="M40 13.8a8 8 0 0 1 0 11"/></g><text x="42" y="35" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="9.5" font-weight="700" font-style="italic" fill="#fff" letter-spacing=".6">CIB</text></svg>',
+noon:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="2" y="10" width="44" height="28" rx="5" fill="#F7CE1F"/><rect x="6" y="15.5" width="7.6" height="5.6" rx="1.3" fill="#C9A314" fill-opacity=".5"/><text x="7" y="33.6" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="800" fill="#14162B" letter-spacing="-.4">noon</text><text x="42" y="33.6" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-size="6.6" font-weight="700" font-style="italic" fill="#14162B" opacity=".75">VISA</text></svg>',
+nbe:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2AA05E"/><stop offset="1" stop-color="#0B5E39"/></linearGradient></defs><rect x="2" y="10" width="44" height="28" rx="5" fill="url(#a)"/><circle cx="38.5" cy="17" r="4.2" fill="#F5A623"/><text x="7" y="33.6" font-family="Arial,Helvetica,sans-serif" font-size="9.5" font-weight="800" fill="#fff" letter-spacing=".4">NBE</text></svg>',
+vf:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="18" r="11" fill="#E60000"/><circle cx="24" cy="18" r="5.4" fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round" stroke-dasharray="26 9" transform="rotate(-20 24 18)"/><text x="24" y="41" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="9.5" font-weight="800" fill="#E60000">valU</text></svg>',
+wallet:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="3" y="11" width="42" height="26" rx="6" fill="#8A5A2E"/><path d="M3 17.5h42" stroke="#6B4420" stroke-width="3"/><rect x="28" y="19.5" width="17" height="13" rx="3.5" fill="#A87142"/><circle cx="36.5" cy="26" r="2.6" fill="#E3C377"/><rect x="3" y="11" width="42" height="26" rx="6" fill="none" stroke="#C79A63" stroke-width="1.1" stroke-dasharray="2.5 2.5" stroke-opacity=".7"/></svg>',
+safe:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="4" y="7" width="40" height="34" rx="5" fill="#4E545D"/><rect x="7.5" y="10.5" width="33" height="27" rx="3" fill="#6C737E"/><circle cx="22" cy="24" r="8.4" fill="#3B4048" stroke="#B3BAC4" stroke-width="1.5"/><g stroke="#D6DBE2" stroke-width="1.5" stroke-linecap="round"><path d="M22 17.6v12.8"/><path d="M16.6 20.9l10.8 6.2"/><path d="M27.4 20.9l-10.8 6.2"/></g><circle cx="22" cy="24" r="2" fill="#D6DBE2"/><rect x="33.5" y="20" width="2.8" height="8" rx="1.4" fill="#B3BAC4"/></svg>',
+card:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="2" y="10" width="44" height="28" rx="5" fill="#4B57C8"/><rect x="6" y="15.5" width="7.6" height="5.6" rx="1.3" fill="#fff" fill-opacity=".5"/><rect x="7" y="27" width="16" height="2.6" rx="1.3" fill="#fff" fill-opacity=".8"/><rect x="7" y="31.4" width="9" height="2.2" rx="1.1" fill="#fff" fill-opacity=".45"/></svg>',
+bank:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><g fill="#8B93B5"><path d="M24 10l13 7.4H11z"/><rect x="14" y="19" width="3.6" height="12" rx="1.2"/><rect x="21.2" y="19" width="3.6" height="12" rx="1.2"/><rect x="28.4" y="19" width="3.6" height="12" rx="1.2"/><rect x="11" y="33" width="26" height="3.6" rx="1.5"/></g></svg>'};
+function accArtKey(a){
+  const nm=String((a&&a.name)||''), n=nm.toLowerCase(), card=a&&a.group==='card';
+  if(card){
+    if(/noon|نون/.test(n)) return 'noon';
+    if(/cib/.test(n)) return 'cibnav';
+    return 'card';
+  }
+  if(/خزنة|خزنه|تحويش|safe/.test(nm)) return 'safe';
+  if(/فودافون|vodafone/.test(n)) return 'vf';
+  if(/محفظ|wallet/.test(nm)) return 'wallet';
+  if(/اهلي|أهلي|nbe|alahly|elahly|national/.test(nm)) return 'nbe';
+  if(/cib/.test(n)) return 'cib';
+  if(/كاش|cash/.test(nm)) return 'wallet';
+  return 'bank';
+}
+function accBadge(a,size){
+  const s=size||34, k=accArtKey(a);
+  return '<img class="abic" alt="" width="'+s+'" height="'+s+'" src="data:image/svg+xml,'+encodeURIComponent(ACC_SVG[k]||ACC_SVG.bank)+'">';
+}
+function accPick(id,list,sel){
+  const v=sel||((list[0]&&list[0].id)||'');
+  return '<input type="hidden" id="'+id+'" value="'+v+'"><div class="apick" data-for="'+id+'">'+
+    list.map(a=>'<div class="ap'+(a.id===v?' on':'')+'" data-id="'+a.id+'">'+accBadge(a,30)+'<div class="apn"><b>'+esc(a.name)+'</b>'+
+      (a.group==='card'&&num(a.limit)>0?'<small>متاح '+nf(Math.round((num(a.limit)-num(a.bal))*100)/100)+'</small>':'')+'</div></div>').join('')+'</div>';
+}
 /* ---------- رصيدي ---------- */
 function balanceScreen(){
   const all=accs(), cards=cardsAcc();
@@ -195,7 +231,7 @@ function balanceScreen(){
   const rest=all.filter(a=>used.indexOf(a.id)<0&&a.group!=='card');
   const cv=cib?num(cib.bal):0, av=ahli?num(ahli.bal):0, wv=wAcc?num(wAcc.bal):0, vv=v?num(v.bal):0;
   const liq=Math.round((cv+vv+wv)*100)/100, cash=Math.round((liq+av)*100)/100, ow=owed(), net=Math.round((cash-ow)*100)/100;
-  const row=(label,val,acc)=>'<div class="row" '+(acc?'data-a="acc" data-id="'+acc.id+'"':'')+'><div class="ic">'+(/فيزا/.test(label)?pic('card',18):pic('wallet',18))+'</div><div><b>'+esc(label)+'</b></div><b>'+M(val)+'</b></div>';
+  const row=(label,val,acc)=>'<div class="row" '+(acc?'data-a="acc" data-id="'+acc.id+'"':'')+'><div class="ic">'+(acc?accBadge(acc,32):pic('wallet',18))+'</div><div><b>'+esc(label)+'</b></div><b>'+M(val)+'</b></div>';
   return '<div class="top"><button class="ib" data-a="back">‹</button><h1>رصيدي</h1><span style="width:40px"></span></div>'+
     '<div class="card">'+(cib?row('حساب CIB (والأنستاباي عليه)',cv,cib):'')+(ahli?row('بنك الأهلي (التحويش)',av,ahli):'')+
     cards.map(c=>row(c.name,num(c.bal),c)).join('')+(v?row('فودافون كاش',vv,v):'')+(wAcc?row('المحفظة',wv,wAcc):'')+
@@ -342,9 +378,9 @@ function openAdd(kind){
     '<label>المبلغ</label><input id="pamt" inputmode="decimal" placeholder="0" autofocus>'+
     '<label>البيان</label><input id="pname" placeholder="'+(kind==='in'?'مثلاً المرتب':'مثلاً أكل')+'">'+
     (kind==='out'?'<label>التصنيف</label><div class="chips">'+(catNames()).map(c=>'<i data-c="'+esc(c)+'">'+esc(c)+'</i>').join('')+'</div>':'')+
-    '<div class="f2"><div><label>'+(kind==='xfer'?'من حساب':'الحساب')+'</label><select id="pacc">'+accOpts(accsL)+'</select></div>'+
-    (kind==='xfer'?'<div><label>إلى حساب</label><select id="pto">'+accOpts(accsL)+'</select></div>':'')+
-    '<div><label>التاريخ</label><input id="pdate" type="date" value="'+todayL()+'"></div></div>'+
+    '<label>'+(kind==='xfer'?'من حساب':'الحساب')+'</label>'+accPick('pacc',accsL,'')+
+    (kind==='xfer'?'<label>إلى حساب</label>'+accPick('pto',accsL,accsL[1]?accsL[1].id:''):'')+
+    '<div class="f2"><div><label>التاريخ</label><input id="pdate" type="date" value="'+todayL()+'"></div></div>'+
     '<div class="note" id="paccinfo" style="margin:-4px 0 8px"></div>'+noCards+
     '<label>صور الفاتورة (اختياري)</label><div class="pfrow"><label class="pfbtn" for="patt">اختار صور</label><span class="pflbl">مفيش صور مختارة</span><input id="patt" type="file" accept="image/*" multiple></div>'+
     '<div class="pact"><button class="pb" id="psave">حفظ</button><button class="pb sc" data-close="1">إلغاء</button></div></div>';
@@ -363,6 +399,11 @@ function openAdd(kind){
     if(Date.now()-(+back.dataset.t0||0)<400) return;
     if(e.target.closest('[data-close]')||e.target===back){ back.remove(); return }
     const c=e.target.closest('[data-c]'); if(c){ back.querySelectorAll('[data-c]').forEach(x=>x.classList.remove('on')); c.classList.add('on'); cat=c.dataset.c; return }
+    const ap=e.target.closest('.ap');
+    if(ap){ const wrap=ap.closest('.apick'); const hid=wrap?back.querySelector('#'+wrap.dataset.for):null;
+      wrap.querySelectorAll('.ap').forEach(x=>x.classList.remove('on')); ap.classList.add('on');
+      if(hid){ hid.value=ap.dataset.id; hid.dispatchEvent(new Event('change',{bubbles:true})); }
+      return; }
     if(e.target.id==='psave'){ proSaveMove(kind,back,cat); }
   });
 }
@@ -529,7 +570,7 @@ function accOpening(id){
 }
 function accountsScreen(){
   const sub=a=>a.group==='card'?('مديونية'+(num(a.limit)>0?' · المتاح '+nf(Math.round((num(a.limit)-num(a.bal))*100)/100):'')):esc(kindName(a.kind));
-  const grp=(t,arr)=>arr.length?'<div class="card"><h3>'+t+'</h3>'+arr.map(a=>'<div class="row" data-a="go" data-k="stmt/'+a.id+'"><div class="ic">'+pic(a.group==='card'?'card':a.group==='asset'?'safe':'wallet',18)+'</div><div><b>'+esc(a.name)+'</b><small>'+sub(a)+'</small></div><b>'+M(a.bal)+'</b></div>').join('')+'</div>':'';
+  const grp=(t,arr)=>arr.length?'<div class="card"><h3>'+t+'</h3>'+arr.map(a=>'<div class="row" data-a="go" data-k="stmt/'+a.id+'"><div class="ic">'+accBadge(a,32)+'</div><div><b>'+esc(a.name)+'</b><small>'+sub(a)+'</small></div><b>'+M(a.bal)+'</b></div>').join('')+'</div>':'';
   return '<div class="top"><button class="ib" data-a="back">‹</button><h1>الحسابات</h1><button class="ib" data-a="accNew">'+pic('plus',18)+'</button></div>'+
     grp('متاح',availA())+grp('أصول',assetA())+grp('فيزا (التزام)',cardsAcc())+
     '<div class="note">اضغط على أي حساب يفتح كشف الحساب. الزائد فوق يضيف حساب جديد.</div>';
@@ -569,7 +610,7 @@ function stmtScreen(id){
   let bal=open; const lines=accMoves(id).map(m=>{bal=Math.round((bal+accEffect(m,id))*100)/100;return {m:m,bal:bal}}).reverse();
   const totalIn=Math.round(accMoves(id).filter(m=>accEffect(m,id)>0).reduce((s,m)=>s+accEffect(m,id),0)*100)/100;
   const totalOut=Math.round(accMoves(id).filter(m=>accEffect(m,id)<0).reduce((s,m)=>s+accEffect(m,id),0)*100)/100;
-  return '<div class="top"><button class="ib" data-a="back">‹</button><h1>'+esc(a.name)+'</h1><div style="display:flex;gap:8px"><button class="ib" data-a="accEdit" data-id="'+id+'">'+pic('pen',17)+'</button><button class="ib" data-a="copy" data-id="'+id+'">'+pic('save',17)+'</button></div></div>'+
+  return '<div class="top"><button class="ib" data-a="back">‹</button>'+accBadge(a,30)+'<h1 style="margin-inline-start:8px">'+esc(a.name)+'</h1><div style="display:flex;gap:8px"><button class="ib" data-a="accEdit" data-id="'+id+'">'+pic('pen',17)+'</button><button class="ib" data-a="copy" data-id="'+id+'">'+pic('save',17)+'</button></div></div>'+
     '<div class="card"><div class="big">'+M(a.bal)+'</div><small>الرصيد الحالي</small>'+
       '<div class="grid2" style="margin-top:12px"><div><small>رصيد أول المدة</small><b>'+M(open)+'</b></div>'+
       '<div><small>عدد الحركات</small><b>'+accMoves(id).length+'</b></div>'+
