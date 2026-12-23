@@ -182,36 +182,6 @@ function movesScreen(){
     (PRO.fc?'<i data-a="filt" data-k="all" class="on">'+esc(PRO.fc)+' ✕</i>':'')+'</div>'+
     (h?'<div class="card">'+h+'</div>':'<div class="card"><div class="empty">مفيش حركات مطابقة</div></div>');
 }
-/* ---------- رموز الحسابات ---------- */
-function accBrand(a){
-  const nm=String((a&&a.name)||''), n=nm.toLowerCase();
-  const card=a&&a.group==='card';
-  if(card){
-    if(/noon|نون/.test(n)) return {t:'noon',bg:'#F5C518',fg:'#14162B'};
-    if(/master|ماستر/.test(n)) return {t:'MC',bg:'#1B1B1B'};
-    if(/visa|فيزا/.test(n)) return {t:'VISA',bg:'#1A1F71'};
-    if(/cib/.test(n)) return {t:'CIB',bg:'#0B2A5B'};
-    return {t:'CARD',bg:'#1A1F71'};
-  }
-  if(/cib/.test(n)) return {t:'CIB',bg:'#0B2A5B'};
-  if(/اهلي|أهلي|nbe|alahly|elahly/.test(nm)) return {t:'NBE',bg:'#8C1D18'};
-  if(/فودافون|vodafone/.test(n)) return {t:'VF',bg:'#E60000'};
-  if(/noon|نون/.test(n)) return {t:'noon',bg:'#F5C518',fg:'#14162B'};
-  if(/master|ماستر/.test(n)) return {t:'MC',bg:'#1B1B1B'};
-  if(/visa|فيزا/.test(n)) return {t:'VISA',bg:'#1A1F71'};
-  if(/محفظ|كاش|cash|خزنة/.test(nm)) return {t:'CASH',bg:'#0E7A4F'};
-  return {t:'BANK',bg:'#5B4BFF'};
-}
-function accBadge(a,size){
-  const b=accBrand(a), s=size||34;
-  return '<span class="abic" style="width:'+s+'px;height:'+s+'px;background:'+b.bg+';color:'+(b.fg||'#fff')+';font-size:'+Math.max(9,Math.round(s*0.29))+'px">'+esc(b.t)+'</span>';
-}
-function accPick(id,list,sel){
-  const v=sel||((list[0]&&list[0].id)||'');
-  return '<input type="hidden" id="'+id+'" value="'+v+'"><div class="apick" data-for="'+id+'">'+
-    list.map(a=>'<div class="ap'+(a.id===v?' on':'')+'" data-id="'+a.id+'">'+accBadge(a,26)+'<span>'+esc(a.name)+'</span>'+
-      (a.group==='card'&&num(a.limit)>0?'<i>'+nf(Math.round((num(a.limit)-num(a.bal))*100)/100)+'</i>':'')+'</div>').join('')+'</div>';
-}
 /* ---------- رصيدي ---------- */
 function balanceScreen(){
   const all=accs(), cards=cardsAcc();
@@ -225,7 +195,7 @@ function balanceScreen(){
   const rest=all.filter(a=>used.indexOf(a.id)<0&&a.group!=='card');
   const cv=cib?num(cib.bal):0, av=ahli?num(ahli.bal):0, wv=wAcc?num(wAcc.bal):0, vv=v?num(v.bal):0;
   const liq=Math.round((cv+vv+wv)*100)/100, cash=Math.round((liq+av)*100)/100, ow=owed(), net=Math.round((cash-ow)*100)/100;
-  const row=(label,val,acc)=>'<div class="row" '+(acc?'data-a="acc" data-id="'+acc.id+'"':'')+'><div class="ic">'+(acc?accBadge(acc,32):pic('wallet',18))+'</div><div><b>'+esc(label)+'</b></div><b>'+M(val)+'</b></div>';
+  const row=(label,val,acc)=>'<div class="row" '+(acc?'data-a="acc" data-id="'+acc.id+'"':'')+'><div class="ic">'+(/فيزا/.test(label)?pic('card',18):pic('wallet',18))+'</div><div><b>'+esc(label)+'</b></div><b>'+M(val)+'</b></div>';
   return '<div class="top"><button class="ib" data-a="back">‹</button><h1>رصيدي</h1><span style="width:40px"></span></div>'+
     '<div class="card">'+(cib?row('حساب CIB (والأنستاباي عليه)',cv,cib):'')+(ahli?row('بنك الأهلي (التحويش)',av,ahli):'')+
     cards.map(c=>row(c.name,num(c.bal),c)).join('')+(v?row('فودافون كاش',vv,v):'')+(wAcc?row('المحفظة',wv,wAcc):'')+
@@ -372,9 +342,9 @@ function openAdd(kind){
     '<label>المبلغ</label><input id="pamt" inputmode="decimal" placeholder="0" autofocus>'+
     '<label>البيان</label><input id="pname" placeholder="'+(kind==='in'?'مثلاً المرتب':'مثلاً أكل')+'">'+
     (kind==='out'?'<label>التصنيف</label><div class="chips">'+(catNames()).map(c=>'<i data-c="'+esc(c)+'">'+esc(c)+'</i>').join('')+'</div>':'')+
-    '<label>'+(kind==='xfer'?'من حساب':'الحساب')+'</label>'+accPick('pacc',accsL,'')+
-    (kind==='xfer'?'<label>إلى حساب</label>'+accPick('pto',accsL,accsL[1]?accsL[1].id:''):'')+
-    '<div class="f2"><div><label>التاريخ</label><input id="pdate" type="date" value="'+todayL()+'"></div></div>'+
+    '<div class="f2"><div><label>'+(kind==='xfer'?'من حساب':'الحساب')+'</label><select id="pacc">'+accOpts(accsL)+'</select></div>'+
+    (kind==='xfer'?'<div><label>إلى حساب</label><select id="pto">'+accOpts(accsL)+'</select></div>':'')+
+    '<div><label>التاريخ</label><input id="pdate" type="date" value="'+todayL()+'"></div></div>'+
     '<div class="note" id="paccinfo" style="margin:-4px 0 8px"></div>'+noCards+
     '<label>صور الفاتورة (اختياري)</label><div class="pfrow"><label class="pfbtn" for="patt">اختار صور</label><span class="pflbl">مفيش صور مختارة</span><input id="patt" type="file" accept="image/*" multiple></div>'+
     '<div class="pact"><button class="pb" id="psave">حفظ</button><button class="pb sc" data-close="1">إلغاء</button></div></div>';
@@ -393,11 +363,6 @@ function openAdd(kind){
     if(Date.now()-(+back.dataset.t0||0)<400) return;
     if(e.target.closest('[data-close]')||e.target===back){ back.remove(); return }
     const c=e.target.closest('[data-c]'); if(c){ back.querySelectorAll('[data-c]').forEach(x=>x.classList.remove('on')); c.classList.add('on'); cat=c.dataset.c; return }
-    const ap=e.target.closest('.ap');
-    if(ap){ const wrap=ap.closest('.apick'); const hid=wrap?back.querySelector('#'+wrap.dataset.for):null;
-      wrap.querySelectorAll('.ap').forEach(x=>x.classList.remove('on')); ap.classList.add('on');
-      if(hid){ hid.value=ap.dataset.id; hid.dispatchEvent(new Event('change',{bubbles:true})); }
-      return; }
     if(e.target.id==='psave'){ proSaveMove(kind,back,cat); }
   });
 }
@@ -564,7 +529,7 @@ function accOpening(id){
 }
 function accountsScreen(){
   const sub=a=>a.group==='card'?('مديونية'+(num(a.limit)>0?' · المتاح '+nf(Math.round((num(a.limit)-num(a.bal))*100)/100):'')):esc(kindName(a.kind));
-  const grp=(t,arr)=>arr.length?'<div class="card"><h3>'+t+'</h3>'+arr.map(a=>'<div class="row" data-a="go" data-k="stmt/'+a.id+'"><div class="ic">'+accBadge(a,32)+'</div><div><b>'+esc(a.name)+'</b><small>'+sub(a)+'</small></div><b>'+M(a.bal)+'</b></div>').join('')+'</div>':'';
+  const grp=(t,arr)=>arr.length?'<div class="card"><h3>'+t+'</h3>'+arr.map(a=>'<div class="row" data-a="go" data-k="stmt/'+a.id+'"><div class="ic">'+pic(a.group==='card'?'card':a.group==='asset'?'safe':'wallet',18)+'</div><div><b>'+esc(a.name)+'</b><small>'+sub(a)+'</small></div><b>'+M(a.bal)+'</b></div>').join('')+'</div>':'';
   return '<div class="top"><button class="ib" data-a="back">‹</button><h1>الحسابات</h1><button class="ib" data-a="accNew">'+pic('plus',18)+'</button></div>'+
     grp('متاح',availA())+grp('أصول',assetA())+grp('فيزا (التزام)',cardsAcc())+
     '<div class="note">اضغط على أي حساب يفتح كشف الحساب. الزائد فوق يضيف حساب جديد.</div>';
@@ -604,7 +569,7 @@ function stmtScreen(id){
   let bal=open; const lines=accMoves(id).map(m=>{bal=Math.round((bal+accEffect(m,id))*100)/100;return {m:m,bal:bal}}).reverse();
   const totalIn=Math.round(accMoves(id).filter(m=>accEffect(m,id)>0).reduce((s,m)=>s+accEffect(m,id),0)*100)/100;
   const totalOut=Math.round(accMoves(id).filter(m=>accEffect(m,id)<0).reduce((s,m)=>s+accEffect(m,id),0)*100)/100;
-  return '<div class="top"><button class="ib" data-a="back">‹</button>'+accBadge(a,30)+'<h1 style="margin-inline-start:8px">'+esc(a.name)+'</h1><div style="display:flex;gap:8px"><button class="ib" data-a="accEdit" data-id="'+id+'">'+pic('pen',17)+'</button><button class="ib" data-a="copy" data-id="'+id+'">'+pic('save',17)+'</button></div></div>'+
+  return '<div class="top"><button class="ib" data-a="back">‹</button><h1>'+esc(a.name)+'</h1><div style="display:flex;gap:8px"><button class="ib" data-a="accEdit" data-id="'+id+'">'+pic('pen',17)+'</button><button class="ib" data-a="copy" data-id="'+id+'">'+pic('save',17)+'</button></div></div>'+
     '<div class="card"><div class="big">'+M(a.bal)+'</div><small>الرصيد الحالي</small>'+
       '<div class="grid2" style="margin-top:12px"><div><small>رصيد أول المدة</small><b>'+M(open)+'</b></div>'+
       '<div><small>عدد الحركات</small><b>'+accMoves(id).length+'</b></div>'+
