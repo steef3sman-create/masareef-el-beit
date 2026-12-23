@@ -62,18 +62,6 @@ nav div.on{color:var(--pri);font-weight:800}
 .sheet,.psheet{background:var(--bg);width:100%;max-width:480px;margin:auto;border-radius:28px 28px 0 0;padding:20px 16px calc(12px + env(safe-area-inset-bottom,0px));max-height:calc(var(--vvh,100dvh) - 8px);overflow-y:auto;overscroll-behavior:contain}
 .pact{position:sticky;bottom:0;background:var(--bg);padding:6px 0 0;margin-top:6px}
 .psheet{display:block;position:relative;inset:auto;z-index:auto;margin:0 auto}
-.abic{display:block;border-radius:9px;flex:none;object-fit:contain}
-.apick{display:flex;flex-direction:column;gap:6px;margin:2px 0 10px}
-.ap{display:flex;align-items:center;gap:10px;background:var(--chip);border-radius:14px;padding:6px 10px;font-size:13.5px;font-weight:700;cursor:pointer;border:2px solid transparent}
-.ap.on{background:var(--card);border-color:var(--pri)}
-.ap .apn{display:flex;flex-direction:column;line-height:1.3;min-width:0}
-.ap .apn b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ap .apn small{font-size:11px;font-weight:600;opacity:.65}
-.ap.on::after{content:'✓';margin-inline-start:auto;color:var(--pri);font-weight:800;font-size:15px}
-.imgpick{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}
-.imgpick i{flex:0 0 auto;width:64px;height:46px;border-radius:10px;background:var(--chip);display:grid;place-items:center;border:2px solid transparent;font-size:11px;font-weight:700;color:var(--mut);cursor:pointer}
-.imgpick i.on{border-color:var(--pri);background:var(--card)}
-.imgpick i img{width:58px;height:40px;object-fit:contain}
 .pcard{padding:14px}
 .pcard .ph{font-weight:800;font-size:14px;margin-bottom:10px;color:var(--ink)}
 .prow{display:flex;gap:10px}
